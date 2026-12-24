@@ -1,4 +1,586 @@
 # Rules Engine
+# Migration Rules Engine — Australian Immigration Simulator
 
-Document how migration rules are represented, versioned, evaluated, and
-tested.
+**Document:** `docs/RULES_ENGINE.md`  
+**Version:** 1.0  
+**Status:** Approved Baseline  
+**Last Updated:** 24 December 2026
+
+---
+
+## 1. Purpose
+
+The Rules Engine is responsible for managing and applying Australian skilled migration points rules.
+
+It is the authoritative internal source of calculation logic used by the application.
+
+The Rules Engine must ensure that:
+
+- Points are calculated consistently.
+- Rules are based on verified official information.
+- Historical rules can be preserved.
+- Rule changes can be introduced without rewriting calculation logic.
+- Each assessment can be traced to the rules used.
+- Unverified information is never presented as confirmed.
+
+The Rules Engine must remain independent of the user interface, dashboard and simulation engine.
+
+---
+
+## 2. Supported Visa Subclasses
+
+The initial Rules Engine must support:
+
+| Subclass | Visa pathway |
+|---|---|
+| 189 | Skilled Independent |
+| 190 | Skilled Nominated |
+| 491 | Skilled Work Regional (Provisional) |
+
+The application must support subclass-specific conditions where applicable.
+
+Rules must not be assumed to be identical across all three pathways.
+
+---
+
+## 3. Rules Engine Architecture
+
+The Rules Engine should contain five logical components.
+
+### 3.1 Rule Repository
+
+Stores migration rules and their associated metadata.
+
+Responsibilities:
+
+- Store points values.
+- Store eligibility conditions.
+- Store effective dates.
+- Store official sources.
+- Store verification status.
+- Retrieve rules for a requested assessment date.
+
+### 3.2 Rule Validator
+
+Checks whether rule definitions are internally consistent.
+
+Responsibilities:
+
+- Validate required fields.
+- Check effective dates.
+- Detect conflicting rules.
+- Check source references.
+- Validate supported rule categories.
+- Identify unverified rules.
+
+### 3.3 Rule Evaluator
+
+Evaluates applicant information against applicable migration rules.
+
+Responsibilities:
+
+- Read applicant attributes.
+- Evaluate eligibility conditions.
+- Determine whether a rule applies.
+- Calculate points awarded.
+- Return explanations.
+
+### 3.4 Points Aggregator
+
+Combines applicable points into an assessment result.
+
+Responsibilities:
+
+- Calculate category totals.
+- Calculate overall points.
+- Apply applicable constraints.
+- Detect incomplete assessments.
+- Produce a structured points breakdown.
+
+### 3.5 Rule Version Manager
+
+Manages changes to migration rules over time.
+
+Responsibilities:
+
+- Maintain rule versions.
+- Preserve historical versions.
+- Identify effective dates.
+- Record changes.
+- Support historical recalculation where appropriate.
+
+---
+
+## 4. Rule Categories
+
+The initial engine should support the following rule categories.
+
+| Category | Description |
+|---|---|
+| AGE | Applicant age |
+| ENGLISH | English language proficiency |
+| OVERSEAS_EMPLOYMENT | Overseas skilled employment |
+| AUSTRALIAN_EMPLOYMENT | Australian skilled employment |
+| EDUCATION | Educational qualifications |
+| AUSTRALIAN_STUDY | Australian study requirements |
+| SPECIALIST_EDUCATION | Recognised specialist educational qualifications |
+| PROFESSIONAL_YEAR | Recognised Professional Year |
+| COMMUNITY_LANGUAGE | Credentialled community language |
+| REGIONAL_STUDY | Eligible regional study |
+| PARTNER | Partner-related points |
+| NOMINATION | Applicable nomination-related points |
+
+The list may expand when new requirements are approved.
+
+Each category must have its own evaluation logic where necessary.
+
+---
+
+## 5. Rule Data Structure
+
+Every migration rule must follow a standard structure.
+
+### 5.1 Required fields
+
+| Field | Description |
+|---|---|
+| rule_id | Unique rule identifier |
+| rule_name | Human-readable name |
+| category | Rule category |
+| description | Explanation of rule |
+| points_value | Points awarded, where applicable |
+| condition_definition | Structured evaluation conditions |
+| effective_from | Start date |
+| effective_to | End date, if applicable |
+| source_url | Official source |
+| verification_status | Verification state |
+| last_reviewed | Last review date |
+| rules_version | Associated rules version |
+
+### 5.2 Example rule structure
+
+The following is an illustrative structure, not a confirmed migration rule or points value.
+
+```json
+{
+  "rule_id": "AGE_EXAMPLE_001",
+  "rule_name": "Illustrative age category",
+  "category": "AGE",
+  "description": "Example age-based rule structure",
+  "points_value": null,
+  "condition_definition": {
+    "field": "age",
+    "operator": "between",
+    "minimum": null,
+    "maximum": null
+  },
+  "effective_from": null,
+  "effective_to": null,
+  "source_url": null,
+  "verification_status": "UNVERIFIED",
+  "last_reviewed": null,
+  "rules_version": "DRAFT"
+}
+```
+
+Real values must only be added after official verification.
+
+---
+
+## 6. Official Rule Verification
+
+### 6.1 Source hierarchy
+
+The application should prioritise sources in this order:
+
+1. Australian Government legislation and legislative instruments.
+2. Department of Home Affairs official visa and points-test guidance.
+3. Official government publications and policy information.
+4. Other government sources relevant to a specific rule.
+
+Secondary websites may be used for research but cannot independently establish an official rule.
+
+### 6.2 Verification requirements
+
+Before a rule is marked `VERIFIED`, the reviewer must confirm:
+
+- The source is authoritative.
+- The rule applies to the relevant visa pathway.
+- The rule is current for the relevant effective date.
+- The interpretation is consistent with the source.
+- Any conditions or exceptions are recorded.
+- The points value is accurate where applicable.
+
+### 6.3 Verification states
+
+| Status | Meaning |
+|---|---|
+| VERIFIED | Confirmed against an authoritative source |
+| UNVERIFIED | Entered but not confirmed |
+| PENDING | Awaiting verification |
+| EXPIRED | No longer applicable after its effective period |
+| REJECTED | Found to be incorrect |
+
+The application must not silently use unverified rules for a result presented as officially verified.
+
+---
+
+## 7. Effective Dates and Rule Versioning
+
+Migration rules can change.
+
+The application must support date-aware rule evaluation.
+
+### 7.1 Effective date logic
+
+Each rule should support:
+
+- Effective start date.
+- Effective end date.
+- Assessment date.
+- Rules version.
+
+A rule should only be selected when its effective period matches the assessment context.
+
+### 7.2 Historical preservation
+
+When a rule changes:
+
+1. Preserve the previous rule.
+2. Create a new rule version or effective-dated record.
+3. Record the official source.
+4. Record the change date.
+5. Verify the new rule.
+6. Run relevant regression tests.
+
+Previously stored assessments must retain their original rule references.
+
+### 7.3 Recalculation
+
+The application should distinguish between:
+
+- Original assessment.
+- Recalculation using the original rules version.
+- New assessment using a newer rules version.
+
+The system must not silently replace historical results.
+
+---
+
+## 8. Rule Evaluation Process
+
+The standard evaluation process is:
+
+1. Receive applicant profile.
+2. Receive selected visa pathway.
+3. Receive assessment date.
+4. Retrieve applicable rules.
+5. Validate rules.
+6. Validate applicant information.
+7. Evaluate each relevant category.
+8. Calculate points.
+9. Aggregate the results.
+10. Generate explanations.
+11. Return assessment status.
+12. Save the assessment and rules version.
+
+### Evaluation output
+
+Every rule evaluation should return:
+
+- Rule identifier.
+- Category.
+- Applicable status.
+- Points awarded.
+- Explanation.
+- Missing information, if any.
+- Verification status.
+- Source reference.
+
+---
+
+## 9. Applicant Information Validation
+
+Before applying rules, the engine must validate applicant data.
+
+Examples include:
+
+- Valid date of birth.
+- Valid assessment date.
+- Valid English test information.
+- Valid employment date ranges.
+- Recognised qualification categories.
+- Relevant partner information.
+- Consistent employment records.
+
+### Unknown information
+
+The system must distinguish between:
+
+- True.
+- False.
+- Unknown.
+- Not applicable.
+
+Missing information must not automatically be treated as a negative answer.
+
+If missing information prevents a reliable calculation, the result must be marked incomplete or qualified.
+
+---
+
+## 10. Points Aggregation
+
+The Points Aggregator combines the results of individual rules.
+
+### Required behaviour
+
+- Sum applicable points.
+- Avoid duplicate points.
+- Apply category-specific conditions.
+- Apply subclass-specific conditions where relevant.
+- Preserve the category breakdown.
+- Identify incomplete assessments.
+- Return a transparent total.
+
+### Calculation integrity
+
+The total must always reconcile with the points breakdown.
+
+The system must never award points merely because a field contains a non-empty value.
+
+Eligibility conditions must be evaluated before awarding points.
+
+---
+
+## 11. Subclass-Specific Rules
+
+The Rules Engine must support subclass-specific logic.
+
+### Subclass 189
+
+Apply the relevant Skilled Independent points-tested requirements.
+
+### Subclass 190
+
+Apply the relevant Skilled Nominated requirements, including applicable nomination-related treatment.
+
+### Subclass 491
+
+Apply the relevant Skilled Work Regional (Provisional) requirements, including applicable nomination or sponsorship-related treatment.
+
+The engine must not assume that nomination-related points are interchangeable or that nomination eligibility is established by the points calculation alone.
+
+---
+
+## 12. Rule Conflicts and Missing Rules
+
+The engine must detect problems before calculation.
+
+Examples:
+
+- Two conflicting active rules for the same category.
+- Missing official source.
+- Missing effective date.
+- Unsupported rule category.
+- Invalid points value.
+- Unverified rule.
+- No applicable rule for the requested date.
+
+### Expected behaviour
+
+The engine must:
+
+- Return a clear validation error or warning.
+- Avoid silently selecting an arbitrary rule.
+- Record the affected rule identifiers.
+- Explain whether the assessment can continue.
+- Prevent an incomplete result from being labelled fully verified.
+
+---
+
+## 13. Rules Engine Outputs
+
+A completed assessment should return a structured result similar to the following.
+
+Illustrative example only:
+
+```json
+{
+  "assessment_id": "example-assessment",
+  "pathway": "189",
+  "assessment_date": "YYYY-MM-DD",
+  "rules_version": "DRAFT",
+  "calculation_status": "INCOMPLETE",
+  "total_points": null,
+  "breakdown": [
+    {
+      "category": "AGE",
+      "rule_id": "AGE_EXAMPLE_001",
+      "points_awarded": null,
+      "status": "UNVERIFIED",
+      "explanation": "Illustrative rule awaiting verification"
+    }
+  ],
+  "warnings": [
+    "Official rules have not been fully verified."
+  ]
+}
+```
+
+The production output must use actual verified rules and applicant information.
+
+---
+
+## 14. Testing Requirements
+
+The Rules Engine must have comprehensive automated tests.
+
+### Unit tests
+
+Test:
+
+- Individual rule evaluation.
+- Age calculations.
+- English category evaluation.
+- Employment duration evaluation.
+- Qualification evaluation.
+- Partner-related evaluation.
+- Points aggregation.
+- Effective date selection.
+
+### Boundary tests
+
+Test:
+
+- Minimum and maximum age boundaries.
+- Employment duration boundaries.
+- Test validity boundaries.
+- Rule effective start dates.
+- Rule effective end dates.
+- Missing applicant information.
+- Conflicting rule definitions.
+
+### Integration tests
+
+Test:
+
+- Complete applicant assessment.
+- Subclass 189 assessment.
+- Subclass 190 assessment.
+- Subclass 491 assessment.
+- Rules version selection.
+- Historical recalculation.
+
+### Regression tests
+
+Whenever a rule changes, all relevant existing tests must run.
+
+Expected results must be based on independently verified official examples or approved test fixtures.
+
+---
+
+## 15. Recommended Python Design
+
+The Rules Engine should use modular Python components.
+
+Suggested logical structure:
+
+```text
+src/immigration_sim/
+    rules/
+        __init__.py
+        models.py
+        repository.py
+        validator.py
+        evaluator.py
+        version_manager.py
+        registry.py
+
+    calculator/
+        __init__.py
+        points_calculator.py
+        aggregator.py
+        assessment_service.py
+```
+
+Responsibilities:
+
+| Module | Responsibility |
+|---|---|
+| models.py | Rule data structures |
+| repository.py | Rule storage and retrieval |
+| validator.py | Rule validation |
+| evaluator.py | Individual rule evaluation |
+| version_manager.py | Rule version management |
+| registry.py | Rule category registration |
+| points_calculator.py | Assessment orchestration |
+| aggregator.py | Points totals and breakdown |
+| assessment_service.py | Public assessment interface |
+
+This is a logical design. Existing repository files should be inspected before creating or moving modules.
+
+---
+
+## 16. Configuration and Data Storage
+
+Migration rules should be stored separately from Python calculation logic.
+
+Possible formats:
+
+- JSON for structured rule definitions.
+- YAML for human-readable rule configuration.
+- SQLite for local database storage.
+- Python models for validation and evaluation.
+
+The initial implementation should favour a simple, transparent format that can be version-controlled in Git.
+
+Do not create multiple competing sources of truth for the same rule.
+
+---
+
+## 17. AI Coding Assistant Rules
+
+AI coding assistants must follow these mandatory instructions:
+
+1. Never invent migration points values.
+2. Never assume a rule is current without checking its effective date.
+3. Never use unofficial sources as the sole authority for a verified rule.
+4. Never hardcode points throughout the application.
+5. Never delete historical rule versions without approval.
+6. Never silently modify previous assessments.
+7. Never award points without evaluating eligibility conditions.
+8. Never treat unknown information as confirmed.
+9. Always provide tests for rule changes.
+10. Always document the source of new rules.
+11. Always explain assumptions.
+12. Always preserve calculation traceability.
+
+If a requested rule cannot be verified, implement the supporting structure but leave the rule unverified.
+
+---
+
+## 18. Definition of Done
+
+The Rules Engine is considered ready for MVP use when:
+
+- Rule definitions are stored centrally.
+- Rules have effective dates.
+- Rules have source references.
+- Verification status is supported.
+- Rule validation works.
+- Applicant information is evaluated consistently.
+- Points are aggregated correctly.
+- Subclass-specific conditions are supported.
+- Historical versions are preserved.
+- Unit and integration tests pass.
+- Results explain how points were calculated.
+
+---
+
+## 19. Version History
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 24 December 2026 | Initial Rules Engine specification |
+
+**End of document.**

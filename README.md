@@ -250,6 +250,28 @@ australian-immigration-simulator/
 
 This structure may evolve through documented architecture decisions.
 
+## 10.1 Local Setup
+
+From the repository root, create a virtual environment and install the project:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --editable ".[test]"
+```
+
+Start the initial Streamlit dashboard:
+
+```bash
+python -m streamlit run app/main.py
+```
+
+Run the test suite:
+
+```bash
+python -m pytest
+```
+
 ## 11. AI-Assisted Development
 
 AI coding assistants are expected to play an important role in developing and maintaining this project.

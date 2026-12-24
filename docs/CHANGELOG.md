@@ -1,5 +1,290 @@
 # Changelog
 
 ## Unreleased
+# Australian Immigration Simulator — Changelog
 
-- Added the initial repository structure and project documentation scaffold.
+All notable changes to the Australian Immigration Simulator are documented in this file.
+
+The format is inspired by [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with project-specific categories.
+
+The project follows Semantic Versioning where practical:
+
+- **MAJOR:** Incompatible changes.
+- **MINOR:** New functionality that maintains compatibility.
+- **PATCH:** Backward-compatible fixes and improvements.
+
+---
+
+## [Unreleased]
+
+Changes currently being planned or developed.
+
+### Added
+- No implementation entries recorded yet.
+
+### Changed
+- No implementation entries recorded yet.
+
+### Fixed
+- No implementation entries recorded yet.
+
+### Data and Migration Rules
+- No verified rule or dataset changes recorded yet.
+
+### Documentation
+- Initial documentation blueprint established.
+
+### Tests
+- No implementation test results recorded yet.
+
+---
+
+## [1.0.0] — 2026-12-24
+
+### Added
+- Initial project documentation blueprint.
+- Project README and overview.
+- Project charter.
+- Project scope definition.
+- Functional and non-functional requirements.
+- Domain model documentation.
+- Migration rules engine specification.
+- Simulation engine specification.
+- Data source governance documentation.
+- Data model documentation.
+- Application architecture documentation.
+- Testing strategy.
+- Development roadmap.
+- AI development workflow.
+- Architecture and technical decision register.
+- Changelog structure.
+
+### Changed
+- Initial project structure and development conventions documented.
+
+### Fixed
+- No implementation bug fixes recorded.
+
+### Data and Migration Rules
+- No migration rules have been recorded as implemented or verified in the application.
+- No historical invitation datasets have been recorded as integrated.
+
+### Tests
+- No application implementation tests have been recorded.
+- Documentation preparation is not considered evidence of application functionality.
+
+---
+
+## 1. Changelog categories
+
+Use these categories when recording project changes.
+
+### Added
+
+For new functionality, modules, interfaces, datasets or documentation.
+
+Examples:
+
+- Added applicant profile validation.
+- Added points calculation engine.
+- Added historical invitation dashboard.
+- Added simulation configuration interface.
+
+### Changed
+
+For modifications to existing functionality or architecture.
+
+Examples:
+
+- Changed applicant profile structure.
+- Updated dashboard navigation.
+- Improved simulation configuration.
+- Changed data storage implementation.
+
+### Fixed
+
+For bug fixes and corrections.
+
+Examples:
+
+- Fixed incorrect date validation.
+- Fixed missing applicant information handling.
+- Fixed simulation ranking issue.
+- Fixed dashboard filtering.
+
+### Data and Migration Rules
+
+For changes involving migration legislation, official points rules, historical invitation information or processed datasets.
+
+Examples:
+
+- Added a verified migration rule.
+- Updated a rule effective date.
+- Corrected historical invitation data.
+- Replaced an outdated source reference.
+
+Always include the relevant source and effective date.
+
+### Security
+
+For security and privacy-related changes.
+
+Examples:
+
+- Improved handling of applicant information.
+- Removed exposed credentials.
+- Added input validation for uploaded files.
+- Improved access control.
+
+### Tests
+
+For important testing changes and verified outcomes.
+
+Examples:
+
+- Added calculator regression tests.
+- Added simulation reproducibility tests.
+- Improved test coverage.
+- Fixed failing integration tests.
+
+---
+
+## 2. Entry requirements
+
+Every meaningful project change should be recorded.
+
+Entries should be:
+
+- Clear and concise.
+- Written in past tense.
+- Grouped under the appropriate category.
+- Focused on user-visible or technically significant changes.
+- Supported by actual implementation evidence.
+
+Do not record planned features as completed changes.
+
+Do not claim that migration rules are verified unless verification has actually occurred.
+
+Do not claim tests passed unless they were executed successfully.
+
+## 3. Migration rule change records
+
+Migration rule changes require additional detail.
+
+Use this format:
+
+```text
+Rule ID:
+[Unique rule identifier]
+
+Change:
+[What changed]
+
+Previous value:
+[Previous verified value]
+
+New value:
+[New verified value]
+
+Effective date:
+[Official effective date]
+
+Official source:
+[Source URL]
+
+Verification date:
+[Date verified]
+
+Rules version:
+[Applicable version]
+
+Tests:
+[Relevant test results]
+```
+
+Preserve previous rule versions.
+
+A new migration rule must not silently alter historical applicant assessments.
+
+## 4. Historical data change records
+
+For historical dataset changes, record:
+
+- Dataset name.
+- Source organization.
+- Source URL.
+- Collection date.
+- Data period.
+- Records added or modified.
+- Validation results.
+- Known limitations.
+
+Never present estimated or simulated historical values as official records.
+
+## 5. Release history
+
+Maintain a release history table.
+
+| Version | Date | Description | Status |
+|---|---|---|---|
+| 1.0.0 | 24 December 2026 | Initial documentation blueprint | Documentation baseline |
+| 1.1.0 | To be assigned | First runnable application | Planned |
+| 1.2.0 | To be assigned | Applicant profiles | Planned |
+| 1.3.0 | To be assigned | Rules registry and points calculator | Planned |
+| 1.4.0 | To be assigned | Visa pathway comparison | Planned |
+| 1.5.0 | To be assigned | Historical invitation analysis | Planned |
+| 1.6.0 | To be assigned | Simulation engine | Planned |
+
+The planned version numbers are indicative, not commitments. Assign actual release versions based on delivered functionality.
+
+## 6. AI assistant instructions
+
+AI assistants must:
+
+1. Check the existing changelog before recording a change.
+2. Add entries only for work actually completed.
+3. Use the correct category.
+4. Include relevant migration sources when applicable.
+5. Record important test results accurately.
+6. Avoid duplicating entries.
+7. Preserve previous release history.
+8. Never claim an incomplete feature is finished.
+
+For small documentation-only changes, add a concise entry under `Documentation`.
+
+For substantial releases, group changes under the appropriate version.
+
+## 7. Changelog entry template
+
+Use this template when adding a new release or development entry:
+
+```markdown
+## [Version] — YYYY-MM-DD
+
+### Added
+- 
+
+### Changed
+- 
+
+### Fixed
+- 
+
+### Data and Migration Rules
+- 
+
+### Security
+- 
+
+### Tests
+- 
+
+### Documentation
+- 
+```
+
+Remove empty categories where appropriate.
+
+---
+
+**End of document**

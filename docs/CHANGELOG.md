@@ -22,6 +22,8 @@ Changes currently being planned or developed.
 ### Added
 - Added the initial Python package configuration and runnable Streamlit entry point.
 - Added the first application package status test.
+- Added applicant, partner, English test, qualification, and employment models.
+- Added explicit missing-information reporting and JSON profile save/load support.
 
 ### Changed
 - No implementation entries recorded yet.
@@ -38,6 +40,8 @@ Changes currently being planned or developed.
 ### Tests
 - Initial pytest suite passes: 1 test passed.
 - Streamlit health endpoint returns `ok`.
+- Applicant profile tests pass: 5 tests covering validation, serialization,
+  JSON persistence, duplication, and employment date boundaries.
 
 ---
 

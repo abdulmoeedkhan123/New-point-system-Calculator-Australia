@@ -400,7 +400,7 @@ Use the following table to track project progress.
 |---|---|---|
 | M0 | Documentation and repository preparation | IN PROGRESS |
 | M1 | Runnable application foundation | COMPLETED |
-| M2 | Applicant profile management | NOT_STARTED |
+| M2 | Applicant profile management | COMPLETED |
 | M3 | Rules registry and points calculator | NOT_STARTED |
 | M4 | Visa pathway comparison | NOT_STARTED |
 | M5 | Historical invitation data | NOT_STARTED |

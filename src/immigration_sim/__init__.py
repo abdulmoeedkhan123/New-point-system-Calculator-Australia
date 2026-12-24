@@ -1,1 +1,19 @@
-"""Core package for the Australian immigration simulator."""
+"""Core package for the Australian Immigration Simulator."""
+
+from importlib.metadata import PackageNotFoundError, version
+
+__all__ = ["get_application_status"]
+
+
+def get_application_status() -> dict[str, str]:
+    """Return basic package status without starting the dashboard."""
+    try:
+        package_version = version("australian-immigration-simulator")
+    except PackageNotFoundError:
+        package_version = "development"
+
+    return {
+        "name": "Australian Immigration Simulator",
+        "status": "Initial Development",
+        "package_version": package_version,
+    }

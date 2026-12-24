@@ -20,7 +20,8 @@ The project follows Semantic Versioning where practical:
 Changes currently being planned or developed.
 
 ### Added
-- No implementation entries recorded yet.
+- Added the initial Python package configuration and runnable Streamlit entry point.
+- Added the first application package status test.
 
 ### Changed
 - No implementation entries recorded yet.
@@ -35,7 +36,8 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
-- No implementation test results recorded yet.
+- Initial pytest suite passes: 1 test passed.
+- Streamlit health endpoint returns `ok`.
 
 ---
 

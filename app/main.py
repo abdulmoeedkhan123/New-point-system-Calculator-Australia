@@ -19,6 +19,21 @@ from immigration_sim import (
     calculate_age_points,
     calculate_english_points,
     get_application_status,
+    parse_chat_answer,
+)
+
+
+CHAT_FIELDS = (
+    ("applicant_id", "What profile name or identifier should I use?"),
+    ("age", "What is the applicant's age at the expected invitation?"),
+    ("partner_status", "What is the partner status: single, partner points eligible, or partner not points eligible?"),
+    ("education_level", "What is the highest qualification: doctorate, honours/masters, bachelor, diploma/certificate, secondary, or no formal qualification?"),
+    ("test_type", "Which English test will be used: IELTS, PTE, TOEFL, Cambridge, or OET?"),
+    ("proficiency", "What is the verified English proficiency level: superior, proficient, or competent?"),
+    ("overall_score", "What is the overall English test score? Please use a number from 0 to 10."),
+    ("overseas_years", "How many years of skilled employment were overseas? Enter 0 if none."),
+    ("australian_years", "How many years of skilled employment were in Australia? Enter 0 if none."),
+    ("occupation_code", "What is the 6-digit ANZSCO occupation code?"),
 )
 
 
@@ -357,6 +372,125 @@ def render_dashboard() -> None:
                 f"Rule: {english_result.rule_id or 'not applicable'}"
             )
             st.markdown(f"[Official source]({english_result.source_url})")
+
+    st.subheader("Profile assistant")
+    st.caption(
+        "Use the guided chat instead of the form, or continue a profile by answering "
+        "the assistant's questions."
+    )
+
+    if "profile_chat" not in st.session_state:
+        st.session_state["profile_chat"] = {
+            "index": 0,
+            "answers": {},
+            "messages": [
+                {
+                    "role": "assistant",
+                    "content": CHAT_FIELDS[0][1],
+                }
+            ],
+            "complete": False,
+        }
+
+    chat_state = st.session_state["profile_chat"]
+
+    if st.button("Restart profile chat"):
+        st.session_state["profile_chat"] = {
+            "index": 0,
+            "answers": {},
+            "messages": [
+                {
+                    "role": "assistant",
+                    "content": CHAT_FIELDS[0][1],
+                }
+            ],
+            "complete": False,
+        }
+        st.rerun()
+
+    for message in chat_state["messages"]:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+
+    if not chat_state["complete"]:
+        chat_reply = st.chat_input("Answer the profile assistant")
+        if chat_reply:
+            chat_state["messages"].append(
+                {"role": "user", "content": chat_reply}
+            )
+            field, _ = CHAT_FIELDS[chat_state["index"]]
+            parsed, error = parse_chat_answer(field, chat_reply)
+
+            if error:
+                chat_state["messages"].append(
+                    {"role": "assistant", "content": error}
+                )
+            else:
+                chat_state["answers"][field] = parsed
+                chat_state["index"] += 1
+
+                if chat_state["index"] < len(CHAT_FIELDS):
+                    next_question = CHAT_FIELDS[chat_state["index"]][1]
+                    chat_state["messages"].append(
+                        {"role": "assistant", "content": next_question}
+                    )
+                else:
+                    answers = chat_state["answers"]
+                    partner_status = PartnerStatus(answers["partner_status"])
+                    profile = ApplicantProfile(
+                        applicant_id=str(answers["applicant_id"]),
+                        age=int(answers["age"]),
+                        partner_status=partner_status,
+                        partner=PartnerProfile(status=partner_status),
+                        education_level=EducationLevel(answers["education_level"]),
+                        qualification=Qualification(
+                            level=EducationLevel(answers["education_level"])
+                        ),
+                        english_test=EnglishTestResult(
+                            test_type=EnglishTestType(answers["test_type"]),
+                            proficiency=EnglishProficiency(answers["proficiency"]),
+                            overall_score=float(answers["overall_score"]),
+                        ),
+                        employment=EmploymentHistory(
+                            overseas_years=float(answers["overseas_years"]),
+                            australian_years=float(answers["australian_years"]),
+                        ),
+                        occupation_code=str(answers["occupation_code"]),
+                        visa_subclasses=("189", "190", "491"),
+                    )
+
+                    try:
+                        profile.validate()
+                    except ApplicantValidationError as error:
+                        chat_state["messages"].append(
+                            {
+                                "role": "assistant",
+                                "content": f"I could not save the profile: {error}",
+                            }
+                        )
+                        chat_state["complete"] = True
+                    else:
+                        applicant_id = profile.applicant_id
+                        if applicant_id in st.session_state["applicant_profiles"]:
+                            suffix = 2
+                            while f"{applicant_id}-{suffix}" in st.session_state["applicant_profiles"]:
+                                suffix += 1
+                            applicant_id = f"{applicant_id}-{suffix}"
+                            profile = replace(profile, applicant_id=applicant_id)
+
+                        st.session_state["applicant_profiles"][applicant_id] = profile
+                        chat_state["messages"].append(
+                            {
+                                "role": "assistant",
+                                "content": (
+                                    f"Profile '{applicant_id}' is complete and saved for "
+                                    "this session."
+                                ),
+                            }
+                        )
+                        chat_state["complete"] = True
+
+            st.rerun()
 
     st.warning(
         "Only the age and English points categories are implemented. This is not a total "

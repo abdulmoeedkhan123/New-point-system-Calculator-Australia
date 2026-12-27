@@ -28,6 +28,7 @@ Changes currently being planned or developed.
 - Added a verification-gated migration rule repository foundation.
 - Added verified Schedule 6D age points with boundary tests and a dashboard result.
 - Added verified Schedule 6D English points for Superior, Proficient and Competent proficiency levels.
+- Added a guided profile assistant chat alongside the applicant profile form.
 
 ### Changed
 - No implementation entries recorded yet.

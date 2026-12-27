@@ -3,8 +3,6 @@
 import re
 
 from ..models.applicant import (
-    EducationLevel,
-    EnglishProficiency,
     EnglishTestType,
 )
 
@@ -83,6 +81,8 @@ def parse_chat_answer(field: str, text: str) -> tuple[object | None, str | None]
         return score, None
 
     if field in ("overseas_years", "australian_years"):
+        if lowered in ("none", "nil", "no", "0"):
+            return 0.0, None
         try:
             years = float(value)
         except ValueError:

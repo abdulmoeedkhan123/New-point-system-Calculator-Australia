@@ -22,6 +22,8 @@ Changes currently being planned or developed.
 ### Added
 - Added the initial Python package configuration and runnable Streamlit entry point.
 - Added the first application package status test.
+- Added the applicant profile domain model and Streamlit profile form.
+- Added unit coverage for applicant profile validation and serialization.
 
 ### Changed
 - No implementation entries recorded yet.

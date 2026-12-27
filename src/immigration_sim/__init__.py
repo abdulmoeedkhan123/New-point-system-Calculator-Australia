@@ -2,7 +2,26 @@
 
 from importlib.metadata import PackageNotFoundError, version
 
-__all__ = ["get_application_status"]
+from .models.applicant import (
+    ApplicantProfile,
+    ApplicantValidationError,
+    EducationLevel,
+    EnglishTestResult,
+    EnglishTestType,
+    EmploymentHistory,
+    PartnerStatus,
+)
+
+__all__ = [
+    "ApplicantProfile",
+    "ApplicantValidationError",
+    "EducationLevel",
+    "EnglishTestResult",
+    "EnglishTestType",
+    "EmploymentHistory",
+    "PartnerStatus",
+    "get_application_status",
+]
 
 
 def get_application_status() -> dict[str, str]:

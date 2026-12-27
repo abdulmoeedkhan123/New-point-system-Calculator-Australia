@@ -1,0 +1,73 @@
+import pytest
+
+from immigration_sim import (
+    ApplicantProfile,
+    ApplicantValidationError,
+    EducationLevel,
+    EnglishTestResult,
+    EnglishTestType,
+    EmploymentHistory,
+    PartnerStatus,
+)
+
+
+def test_valid_applicant_profile_passes_validation() -> None:
+    profile = ApplicantProfile(
+        applicant_id="example-1",
+        age=32,
+        partner_status=PartnerStatus.SINGLE,
+        education_level=EducationLevel.BACHELOR,
+        english_test=EnglishTestResult(
+            test_type=EnglishTestType.IELTS,
+            overall_score=7.5,
+        ),
+        employment=EmploymentHistory(overseas_years=4, australian_years=2),
+        occupation_code="261313",
+        visa_subclasses=("189", "190", "491"),
+    )
+
+    profile.validate()
+
+    assert profile.missing_fields == ()
+    assert profile.to_dict()["english_test"]["test_type"] == "ielts"
+
+
+def test_missing_profile_fields_are_identified_not_treated_as_negative() -> None:
+    profile = ApplicantProfile(applicant_id="example-2")
+
+    assert set(profile.missing_fields) == {
+        "age",
+        "partner_status",
+        "education_level",
+        "english_test.test_type",
+        "english_test.overall_score",
+        "occupation_code",
+    }
+
+
+@pytest.mark.parametrize("age", [17, 121])
+def test_invalid_age_is_rejected(age: int) -> None:
+    profile = ApplicantProfile(applicant_id="example-3", age=age)
+
+    with pytest.raises(ApplicantValidationError, match="age"):
+        profile.validate()
+
+
+def test_negative_employment_years_are_rejected() -> None:
+    profile = ApplicantProfile(
+        applicant_id="example-4",
+        employment=EmploymentHistory(overseas_years=-1),
+    )
+
+    with pytest.raises(ApplicantValidationError, match="employment.overseas_years"):
+        profile.validate()
+
+
+def test_invalid_occupation_code_is_rejected() -> None:
+    profile = ApplicantProfile(
+        applicant_id="example-5",
+        occupation_code="engineer",
+    )
+
+    with pytest.raises(ApplicantValidationError, match="occupation_code"):
+        profile.validate()

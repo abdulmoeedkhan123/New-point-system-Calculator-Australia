@@ -27,6 +27,8 @@ def _make_rules(
     effective_to: date | None,
     source_url: str,
     rules_version: str,
+    proficient_points: int,
+    superior_points: int,
 ) -> tuple[RuleRecord, ...]:
     reviewed = date(2026, 12, 27)
     return (
@@ -35,7 +37,7 @@ def _make_rules(
             rule_name="superior English",
             category=RuleCategory.ENGLISH,
             description="Superior English",
-            points_value=20,
+            points_value=superior_points,
             condition_definition={"proficiency": EnglishProficiency.SUPERIOR.value},
             effective_from=effective_from,
             effective_to=effective_to,
@@ -49,7 +51,7 @@ def _make_rules(
             rule_name="proficient English",
             category=RuleCategory.ENGLISH,
             description="Proficient English",
-            points_value=10,
+            points_value=proficient_points,
             condition_definition={"proficiency": EnglishProficiency.PROFICIENT.value},
             effective_from=effective_from,
             effective_to=effective_to,
@@ -69,11 +71,15 @@ def verified_english_rules() -> tuple[RuleRecord, ...]:
             effective_to=date(2027, 6, 30),
             source_url=CURRENT_SOURCE_URL,
             rules_version=CURRENT_RULES_VERSION,
+            proficient_points=10,
+            superior_points=20,
         ),
         *_make_rules(
             effective_from=REFORM_APPLICATION_DATE,
             effective_to=None,
             source_url=REFORM_SOURCE_URL,
             rules_version=REFORM_RULES_VERSION,
+            proficient_points=20,
+            superior_points=40,
         ),
     )

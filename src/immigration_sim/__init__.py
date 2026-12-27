@@ -17,8 +17,11 @@ from .models.applicant import (
 from .calculator import (
     AgePointsResult,
     EnglishPointsResult,
+    PointsAssessment,
+    CategoryPoints,
     calculate_age_points,
     calculate_english_points,
+    calculate_points_assessment,
 )
 from .rules import (
     RuleCategory,
@@ -44,6 +47,9 @@ __all__ = [
     "calculate_age_points",
     "EnglishPointsResult",
     "calculate_english_points",
+    "CategoryPoints",
+    "PointsAssessment",
+    "calculate_points_assessment",
     "RuleCategory",
     "RuleRecord",
     "RuleRepository",

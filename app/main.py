@@ -16,12 +16,13 @@ from immigration_sim import (
     PartnerProfile,
     PartnerStatus,
     Qualification,
-    calculate_age_points,
-    calculate_english_points,
+    calculate_points_assessment,
     get_application_status,
     get_chat_help_response,
     parse_chat_answer,
 )
+
+UNKNOWN_YES_NO = ("Unknown", "Yes", "No")
 
 
 CHAT_FIELDS = (
@@ -36,6 +37,78 @@ CHAT_FIELDS = (
     ("australian_years", "About how many years of skilled work experience were in Australia?"),
     ("occupation_code", "If known, what is the applicant's 6-digit ANZSCO occupation code?"),
 )
+
+
+def _optional_answer(answer: str) -> bool | None:
+    return {"Yes": True, "No": False}.get(answer)
+
+
+def _parse_test_score(value: str) -> float | str | None:
+    """Parse a numeric test score or an OET grade, preserving blank values."""
+    value = value.strip()
+    if not value:
+        return None
+    if value.upper() in {"A", "B", "C", "D", "E"}:
+        return value.upper()
+    try:
+        return float(value)
+    except ValueError:
+        return None
+
+
+def _render_points_assessment(
+    profile: ApplicantProfile,
+    subclass: str,
+    application_date: date,
+    invitation_date: date,
+) -> None:
+    """Show the category-level result without disguising incomplete inputs."""
+    assessment = calculate_points_assessment(
+        profile,
+        subclass,
+        application_date,
+        invitation_date,
+    )
+    st.subheader(f"Subclass {subclass} points assessment")
+    st.caption(
+        f"Rules: {assessment.rules_version} | "
+        f"Application date: {assessment.application_date.isoformat()} | "
+        f"Invitation date: {assessment.invitation_date.isoformat()}"
+    )
+    if assessment.total_points is None:
+        st.metric("Known subtotal (not a total)", assessment.known_points)
+        st.warning(
+            "The total is incomplete because one or more applicable categories "
+            "still have unknown information."
+        )
+    else:
+        st.metric("Calculated points total", assessment.total_points)
+
+    st.dataframe(
+        [
+            {
+                "Category": item.category.replace("_", " ").title(),
+                "Points": item.points if item.points is not None else "Unknown",
+                "Status": item.status.replace("_", " ").title(),
+                "Explanation": item.explanation,
+            }
+            for item in assessment.categories
+        ],
+        hide_index=True,
+        use_container_width=True,
+    )
+    with st.expander("Rule sources and details"):
+        for item in assessment.categories:
+            st.markdown(
+                f"**{item.category.replace('_', ' ').title()}** — "
+                f"{', '.join(item.rule_ids) if item.rule_ids else 'No rule item'}"
+            )
+            st.write(item.explanation)
+            st.markdown(f"[Official source]({item.source_url})")
+    st.caption(
+        "This result is based on applicant-entered information. It is not a "
+        "visa eligibility decision, invitation prediction, or migration advice."
+    )
 
 
 def render_dashboard() -> None:
@@ -76,6 +149,23 @@ def render_dashboard() -> None:
             "invitation; the application date selects the applicable rule set."
         ),
     )
+    invitation_date = st.date_input(
+        "Expected invitation date",
+        value=date.today(),
+        help=(
+            "Age and English test validity are evaluated against the expected "
+            "invitation date. The application date selects the applicable points-test version."
+        ),
+    )
+    subclass = st.selectbox(
+        "Visa subclass to assess",
+        options=("189", "190", "491"),
+        format_func=lambda value: {
+            "189": "189 — Skilled Independent",
+            "190": "190 — Skilled Nominated",
+            "491": "491 — Skilled Work Regional",
+        }[value],
+    )
 
     profile_ids = list(st.session_state["applicant_profiles"])
     profile_options = ["New profile", *profile_ids]
@@ -92,8 +182,6 @@ def render_dashboard() -> None:
         default_partner_status = saved_profile.partner_status
         default_education_level = saved_profile.education_level
         default_test_type = saved_profile.english_test.test_type
-        default_english_proficiency = saved_profile.english_test.proficiency
-        default_english_score = saved_profile.english_test.overall_score
         default_overseas = saved_profile.employment.overseas_years
         default_australian = saved_profile.employment.australian_years
         default_occupation = saved_profile.occupation_code or ""
@@ -105,8 +193,6 @@ def render_dashboard() -> None:
         default_partner_status = PartnerStatus.UNKNOWN
         default_education_level = EducationLevel.UNKNOWN
         default_test_type = EnglishTestType.UNKNOWN
-        default_english_proficiency = EnglishProficiency.UNKNOWN
-        default_english_score = None
         default_overseas = None
         default_australian = None
         default_occupation = ""
@@ -130,7 +216,7 @@ def render_dashboard() -> None:
         )
         partner_competent_english = st.selectbox(
             "Partner competent English",
-            options=["Unknown", "Yes", "No"],
+            options=UNKNOWN_YES_NO,
             index=(
                 0
                 if default_partner.competent_english is None
@@ -138,13 +224,68 @@ def render_dashboard() -> None:
             ),
         )
         partner_skilled = st.selectbox(
-            "Partner has eligible skills",
-            options=["Unknown", "Yes", "No"],
+            "Partner has a suitable skills assessment in a nominated occupation",
+            options=UNKNOWN_YES_NO,
             index=(
                 0
                 if default_partner.skilled is None
                 else 1 if default_partner.skilled else 2
             ),
+        )
+        partner_age = st.number_input(
+            "Partner age at expected invitation",
+            min_value=18,
+            max_value=120,
+            value=default_partner.age,
+            step=1,
+        )
+        partner_same_subclass = st.selectbox(
+            "Partner applies for the same subclass",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_partner.same_subclass_applicant is None
+                else 1 if default_partner.same_subclass_applicant else 2
+            ),
+        )
+        partner_australian = st.selectbox(
+            "Partner is an Australian citizen or permanent resident",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_partner.australian_citizen_or_pr is None
+                else 1 if default_partner.australian_citizen_or_pr else 2
+            ),
+        )
+        partner_qualification = st.selectbox(
+            "Partner's highest qualification",
+            options=list(EducationLevel),
+            index=list(EducationLevel).index(default_partner.qualification),
+            format_func=lambda value: value.value.replace("_", " ").title(),
+        )
+        partner_qualification_australian = st.selectbox(
+            "Partner's qualification was awarded in Australia",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_partner.qualification_australian is None
+                else 1 if default_partner.qualification_australian else 2
+            ),
+        )
+        partner_qualification_recognised = st.selectbox(
+            "Partner's overseas qualification is of a recognised standard",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_partner.recognised_standard is None
+                else 1 if default_partner.recognised_standard else 2
+            ),
+        )
+        partner_english_proficiency = st.selectbox(
+            "Partner's English proficiency (if evidenced)",
+            options=list(EnglishProficiency),
+            index=list(EnglishProficiency).index(default_partner.english_proficiency),
+            format_func=lambda value: value.value.title(),
         )
         education_level = st.selectbox(
             "Highest qualification",
@@ -179,73 +320,154 @@ def render_dashboard() -> None:
                 else 1 if default_qualification.regional_study else 2
             ),
         )
+        qualification_recognised = st.selectbox(
+            "Overseas qualification is of a recognised standard",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_qualification.recognised_standard is None
+                else 1 if default_qualification.recognised_standard else 2
+            ),
+        )
+        trade_qualification = st.selectbox(
+            "Qualifying trade qualification",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_qualification.trade_qualification is None
+                else 1 if default_qualification.trade_qualification else 2
+            ),
+        )
+        assessing_authority_suitable = st.selectbox(
+            "Assessing authority recognises a qualification or award as suitable",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_qualification.assessing_authority_suitable is None
+                else 1
+                if default_qualification.assessing_authority_suitable
+                else 2
+            ),
+        )
+        australian_study = st.selectbox(
+            "Meets the Australian study requirement",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_qualification.australian_study_requirement is None
+                else 1
+                if default_qualification.australian_study_requirement
+                else 2
+            ),
+        )
+        professional_year = st.selectbox(
+            "Completed a qualifying Australian Professional Year",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_qualification.professional_year is None
+                else 1
+                if default_qualification.professional_year
+                else 2
+            ),
+        )
+        community_language = st.selectbox(
+            "Has a credentialled community language qualification",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_qualification.credentialled_community_language is None
+                else 1
+                if default_qualification.credentialled_community_language
+                else 2
+            ),
+        )
+        priority_skills = st.selectbox(
+            "Meets the official priority-skills requirement (reformed rules)",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if default_qualification.priority_skills_met is None
+                else 1
+                if default_qualification.priority_skills_met
+                else 2
+            ),
+        )
         test_type = st.selectbox(
             "English test",
             options=list(EnglishTestType),
             index=list(EnglishTestType).index(default_test_type),
             format_func=lambda value: value.value.upper(),
         )
-        english_proficiency = st.selectbox(
-            "Verified English proficiency level",
-            options=list(EnglishProficiency),
-            index=list(EnglishProficiency).index(default_english_proficiency),
-            format_func=lambda value: value.value.title(),
+        st.caption(
+            "Enter each component exactly as shown on the test report. OET accepts "
+            "grades such as B; other tests use their numeric component scores."
         )
-        english_score = st.number_input(
-            "English overall score",
-            min_value=0.0,
-            max_value=10.0,
-            value=default_english_score,
-            step=0.5,
+        test_date = st.date_input(
+            "English test date",
+            value=(
+                saved_profile.english_test.test_date
+                if saved_profile and saved_profile.english_test.test_date
+                else None
+            ),
+        )
+        test_center = st.selectbox(
+            "Taken at a secure test centre",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if not saved_profile or saved_profile.english_test.at_test_center is None
+                else 1 if saved_profile.english_test.at_test_center else 2
+            ),
+        )
+        toefl_for_australia = st.selectbox(
+            "TOEFL registered under 'Taking TOEFL for Australia' (if applicable)",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if not saved_profile
+                or saved_profile.english_test.toefl_for_australia is None
+                else 1 if saved_profile.english_test.toefl_for_australia else 2
+            ),
+        )
+        cambridge_paper_based = st.selectbox(
+            "Cambridge C1 Advanced was paper-based (if applicable)",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if not saved_profile
+                or saved_profile.english_test.cambridge_paper_based is None
+                else 1 if saved_profile.english_test.cambridge_paper_based else 2
+            ),
         )
         english_columns = st.columns(4)
         with english_columns[0]:
-            listening_score = st.number_input(
-                "Listening",
-                min_value=0.0,
-                max_value=10.0,
-                value=(
-                    saved_profile.english_test.listening_score
-                    if saved_profile and saved_profile.english_test.listening_score is not None
-                    else None
-                ),
-                step=0.5,
+            listening_score = st.text_input(
+                "Listening score",
+                value=str(saved_profile.english_test.listening_score)
+                if saved_profile and saved_profile.english_test.listening_score is not None
+                else "",
             )
         with english_columns[1]:
-            reading_score = st.number_input(
-                "Reading",
-                min_value=0.0,
-                max_value=10.0,
-                value=(
-                    saved_profile.english_test.reading_score
-                    if saved_profile and saved_profile.english_test.reading_score is not None
-                    else None
-                ),
-                step=0.5,
+            reading_score = st.text_input(
+                "Reading score",
+                value=str(saved_profile.english_test.reading_score)
+                if saved_profile and saved_profile.english_test.reading_score is not None
+                else "",
             )
         with english_columns[2]:
-            writing_score = st.number_input(
-                "Writing",
-                min_value=0.0,
-                max_value=10.0,
-                value=(
-                    saved_profile.english_test.writing_score
-                    if saved_profile and saved_profile.english_test.writing_score is not None
-                    else None
-                ),
-                step=0.5,
+            writing_score = st.text_input(
+                "Writing score",
+                value=str(saved_profile.english_test.writing_score)
+                if saved_profile and saved_profile.english_test.writing_score is not None
+                else "",
             )
         with english_columns[3]:
-            speaking_score = st.number_input(
-                "Speaking",
-                min_value=0.0,
-                max_value=10.0,
-                value=(
-                    saved_profile.english_test.speaking_score
-                    if saved_profile and saved_profile.english_test.speaking_score is not None
-                    else None
-                ),
-                step=0.5,
+            speaking_score = st.text_input(
+                "Speaking score",
+                value=str(saved_profile.english_test.speaking_score)
+                if saved_profile and saved_profile.english_test.speaking_score is not None
+                else "",
             )
         overseas_years = st.number_input(
             "Overseas skilled employment (years)",
@@ -260,60 +482,158 @@ def render_dashboard() -> None:
             step=0.5,
         )
         occupation_code = st.text_input("ANZSCO code", value=default_occupation)
+        occupation_skill_level = st.selectbox(
+            "ANZSCO skill level (needed for reformed work points)",
+            options=(None, 1, 2, 3, 4, 5),
+            index=(
+                0
+                if not saved_profile
+                or saved_profile.occupation_skill_level is None
+                else saved_profile.occupation_skill_level
+            ),
+            format_func=lambda value: "Unknown" if value is None else f"Skill Level {value}",
+        )
+        nomination_confirmed = st.selectbox(
+            "Subclass 190 State or Territory nomination in effect",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if not saved_profile or saved_profile.nomination_confirmed is None
+                else 1 if saved_profile.nomination_confirmed else 2
+            ),
+        )
+        nomination_group = st.selectbox(
+            "State or Territory group for reformed Subclass 190 points",
+            options=(None, 1, 2, 3, 4, 5),
+            index=(
+                0
+                if not saved_profile or saved_profile.nomination_group is None
+                else saved_profile.nomination_group
+            ),
+            format_func=lambda value: "Unknown" if value is None else f"Group {value}",
+        )
+        regional_sponsorship_accepted = st.selectbox(
+            "Subclass 491 nomination or family sponsorship accepted",
+            options=UNKNOWN_YES_NO,
+            index=(
+                0
+                if not saved_profile
+                or saved_profile.regional_sponsorship_accepted is None
+                else 1 if saved_profile.regional_sponsorship_accepted else 2
+            ),
+        )
+        regional_sponsorship_group = st.selectbox(
+            "State or Territory group for reformed Subclass 491 points",
+            options=(None, 1, 2, 3, 4, 5),
+            index=(
+                0
+                if not saved_profile or saved_profile.regional_sponsorship_group is None
+                else saved_profile.regional_sponsorship_group
+            ),
+            format_func=lambda value: "Unknown" if value is None else f"Group {value}",
+        )
         submitted = st.form_submit_button("Save profile")
 
+    profile_for_assessment = saved_profile
     if submitted:
-        def optional_answer(answer: str) -> bool | None:
-            return {"Yes": True, "No": False}.get(answer)
-
-        profile = ApplicantProfile(
-            applicant_id=applicant_id,
-            age=int(age) if age is not None else None,
-            partner_status=partner_status,
-            partner=PartnerProfile(
-                status=partner_status,
-                competent_english=optional_answer(partner_competent_english),
-                skilled=optional_answer(partner_skilled),
-            ),
-            education_level=education_level,
-            qualification=Qualification(
-                level=education_level,
-                australian=optional_answer(australian_qualification),
-                specialist_education=optional_answer(specialist_education),
-                regional_study=optional_answer(regional_study),
-            ),
-            english_test=EnglishTestResult(
-                test_type=test_type,
-                proficiency=english_proficiency,
-                overall_score=float(english_score) if english_score is not None else None,
-                listening_score=(
-                    float(listening_score) if listening_score is not None else None
-                ),
-                reading_score=float(reading_score) if reading_score is not None else None,
-                writing_score=float(writing_score) if writing_score is not None else None,
-                speaking_score=(
-                    float(speaking_score) if speaking_score is not None else None
-                ),
-            ),
-            employment=EmploymentHistory(
-                overseas_years=(
-                    float(overseas_years) if overseas_years is not None else None
-                ),
-                australian_years=(
-                    float(australian_years) if australian_years is not None else None
-                ),
-            ),
-            occupation_code=occupation_code.strip() or None,
-            visa_subclasses=("189", "190", "491"),
-        )
-
-        try:
-            profile.validate()
-        except ApplicantValidationError as error:
-            st.error(str(error))
+        raw_scores = {
+            "listening": listening_score,
+            "reading": reading_score,
+            "writing": writing_score,
+            "speaking": speaking_score,
+        }
+        invalid_scores = [
+            name
+            for name, value in raw_scores.items()
+            if value.strip() and _parse_test_score(value) is None
+        ]
+        profile: ApplicantProfile | None = None
+        if invalid_scores:
+            st.error(
+                "Enter numeric component scores (or OET grades A–E) for: "
+                + ", ".join(invalid_scores)
+                + "."
+            )
+            profile = None
         else:
-            st.session_state["applicant_profiles"][profile.applicant_id] = profile
-            st.success("Profile saved for this session.")
+            profile = ApplicantProfile(
+                applicant_id=applicant_id,
+                age=int(age) if age is not None else None,
+                partner_status=partner_status,
+                partner=PartnerProfile(
+                    status=partner_status,
+                    competent_english=_optional_answer(partner_competent_english),
+                    skilled=_optional_answer(partner_skilled),
+                    age=int(partner_age),
+                    same_subclass_applicant=_optional_answer(partner_same_subclass),
+                    australian_citizen_or_pr=_optional_answer(partner_australian),
+                    qualification=partner_qualification,
+                    qualification_australian=_optional_answer(
+                        partner_qualification_australian
+                    ),
+                    recognised_standard=_optional_answer(
+                        partner_qualification_recognised
+                    ),
+                    english_proficiency=partner_english_proficiency,
+                ),
+                education_level=education_level,
+                qualification=Qualification(
+                    level=education_level,
+                    australian=_optional_answer(australian_qualification),
+                    recognised_standard=_optional_answer(qualification_recognised),
+                    trade_qualification=_optional_answer(trade_qualification),
+                    assessing_authority_suitable=_optional_answer(
+                        assessing_authority_suitable
+                    ),
+                    australian_study_requirement=_optional_answer(australian_study),
+                    specialist_education=_optional_answer(specialist_education),
+                    professional_year=_optional_answer(professional_year),
+                    credentialled_community_language=_optional_answer(
+                        community_language
+                    ),
+                    regional_study=_optional_answer(regional_study),
+                    priority_skills_met=_optional_answer(priority_skills),
+                ),
+                english_test=EnglishTestResult(
+                    test_type=test_type,
+                    test_date=test_date,
+                    listening_score=_parse_test_score(listening_score),
+                    reading_score=_parse_test_score(reading_score),
+                    writing_score=_parse_test_score(writing_score),
+                    speaking_score=_parse_test_score(speaking_score),
+                    at_test_center=_optional_answer(test_center),
+                    toefl_for_australia=_optional_answer(toefl_for_australia),
+                    cambridge_paper_based=_optional_answer(cambridge_paper_based),
+                ),
+                employment=EmploymentHistory(
+                    overseas_years=(
+                        float(overseas_years) if overseas_years is not None else None
+                    ),
+                    australian_years=(
+                        float(australian_years)
+                        if australian_years is not None
+                        else None
+                    ),
+                ),
+                occupation_code=occupation_code.strip() or None,
+                occupation_skill_level=occupation_skill_level,
+                nomination_confirmed=_optional_answer(nomination_confirmed),
+                nomination_group=nomination_group,
+                regional_sponsorship_accepted=_optional_answer(
+                    regional_sponsorship_accepted
+                ),
+                regional_sponsorship_group=regional_sponsorship_group,
+                visa_subclasses=(subclass,),
+            )
+        if profile is not None:
+            try:
+                profile.validate()
+            except ApplicantValidationError as error:
+                st.error(str(error))
+            else:
+                st.session_state["applicant_profiles"][profile.applicant_id] = profile
+                profile_for_assessment = profile
+                st.success("Profile saved for this session.")
 
     if selected_profile_id != "New profile" and saved_profile:
         if st.button("Duplicate profile"):
@@ -327,56 +647,13 @@ def render_dashboard() -> None:
             st.success(f"Duplicated as {duplicate_id}.")
         st.subheader("Saved profile")
         st.json(saved_profile.to_dict())
-        if st.button("Calculate age points"):
-            age_result = calculate_age_points(saved_profile, application_date)
-            st.subheader("Verified age points")
-            st.metric("Age points", age_result.points if age_result.points is not None else "Unknown")
-            st.write(age_result.explanation)
-            st.caption(
-                f"Rules: {age_result.rules_version} | "
-                f"Rule: {age_result.rule_id or 'not applicable'}"
-            )
-            st.markdown(f"[Official source]({age_result.source_url})")
-            english_result = calculate_english_points(saved_profile, application_date)
-            st.subheader("Verified English points")
-            st.metric(
-                "English points",
-                english_result.points if english_result.points is not None else "Unknown",
-            )
-            st.write(english_result.explanation)
-            st.caption(
-                f"Rules: {english_result.rules_version} | "
-                f"Rule: {english_result.rule_id or 'not applicable'}"
-            )
-            st.markdown(f"[Official source]({english_result.source_url})")
-
-    if submitted:
-        try:
-            profile.validate()
-        except ApplicantValidationError:
-            pass
-        else:
-            age_result = calculate_age_points(profile, application_date)
-            st.subheader("Verified age points")
-            st.metric("Age points", age_result.points if age_result.points is not None else "Unknown")
-            st.write(age_result.explanation)
-            st.caption(
-                f"Rules: {age_result.rules_version} | "
-                f"Rule: {age_result.rule_id or 'not applicable'}"
-            )
-            st.markdown(f"[Official source]({age_result.source_url})")
-            english_result = calculate_english_points(profile, application_date)
-            st.subheader("Verified English points")
-            st.metric(
-                "English points",
-                english_result.points if english_result.points is not None else "Unknown",
-            )
-            st.write(english_result.explanation)
-            st.caption(
-                f"Rules: {english_result.rules_version} | "
-                f"Rule: {english_result.rule_id or 'not applicable'}"
-            )
-            st.markdown(f"[Official source]({english_result.source_url})")
+    if profile_for_assessment:
+        _render_points_assessment(
+            profile_for_assessment,
+            subclass,
+            application_date,
+            invitation_date,
+        )
 
     st.subheader("Profile assistant")
     st.caption(

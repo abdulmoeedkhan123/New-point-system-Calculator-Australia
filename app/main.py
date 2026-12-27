@@ -50,6 +50,15 @@ def render_dashboard() -> None:
     if "applicant_profiles" not in st.session_state:
         st.session_state["applicant_profiles"] = {}
 
+    application_date = st.date_input(
+        "Visa application date for rules",
+        value=date.today(),
+        help=(
+            "Select the intended visa application date. Age points use age at "
+            "invitation; the application date selects the applicable rule set."
+        ),
+    )
+
     profile_ids = list(st.session_state["applicant_profiles"])
     profile_options = ["New profile", *profile_ids]
     selected_profile_id = st.selectbox("Profile to edit", profile_options)
@@ -87,7 +96,7 @@ def render_dashboard() -> None:
     with st.form("applicant_profile"):
         applicant_id = st.text_input("Profile ID", value=default_applicant_id)
         age = st.number_input(
-            "Age",
+            "Age at expected invitation",
             min_value=18,
             max_value=120,
             value=default_age,
@@ -288,7 +297,7 @@ def render_dashboard() -> None:
         st.subheader("Saved profile")
         st.json(saved_profile.to_dict())
         if st.button("Calculate age points"):
-            age_result = calculate_age_points(saved_profile, date.today())
+            age_result = calculate_age_points(saved_profile, application_date)
             st.subheader("Verified age points")
             st.metric("Age points", age_result.points if age_result.points is not None else "Unknown")
             st.write(age_result.explanation)
@@ -296,7 +305,7 @@ def render_dashboard() -> None:
                 f"Rules: {age_result.rules_version} | "
                 f"Rule: {age_result.rule_id or 'not applicable'}"
             )
-            st.caption(age_result.source_url)
+            st.markdown(f"[Official source]({age_result.source_url})")
 
     if submitted:
         try:
@@ -304,7 +313,7 @@ def render_dashboard() -> None:
         except ApplicantValidationError:
             pass
         else:
-            age_result = calculate_age_points(profile, date.today())
+            age_result = calculate_age_points(profile, application_date)
             st.subheader("Verified age points")
             st.metric("Age points", age_result.points if age_result.points is not None else "Unknown")
             st.write(age_result.explanation)
@@ -312,7 +321,7 @@ def render_dashboard() -> None:
                 f"Rules: {age_result.rules_version} | "
                 f"Rule: {age_result.rule_id or 'not applicable'}"
             )
-            st.caption(age_result.source_url)
+            st.markdown(f"[Official source]({age_result.source_url})")
 
     st.warning(
         "The points calculator and migration-rule engine are not implemented yet. "

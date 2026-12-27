@@ -80,3 +80,41 @@ def test_invalid_occupation_code_is_rejected() -> None:
 
     with pytest.raises(ApplicantValidationError, match="occupation_code"):
         profile.validate()
+
+
+def test_component_english_score_is_validated_and_serialized() -> None:
+    profile = ApplicantProfile(
+        applicant_id="example-6",
+        english_test=EnglishTestResult(
+            test_type=EnglishTestType.IELTS,
+            overall_score=7.0,
+            listening_score=-1.0,
+            reading_score=8.0,
+            writing_score=7.0,
+            speaking_score=7.5,
+        ),
+        partner=PartnerProfile(
+            status=PartnerStatus.PARTNER_POINTS_ELIGIBLE,
+            competent_english=True,
+            skilled=False,
+        ),
+        qualification=Qualification(
+            level=EducationLevel.BACHELOR,
+            australian=True,
+            specialist_education=False,
+            regional_study=True,
+        ),
+    )
+
+    with pytest.raises(ApplicantValidationError, match="english_test.listening_score"):
+        profile.validate()
+
+    valid_profile = ApplicantProfile(
+        applicant_id="example-7",
+        partner=PartnerProfile(status=PartnerStatus.PARTNER_POINTS_ELIGIBLE),
+        qualification=Qualification(level=EducationLevel.BACHELOR),
+    )
+
+    serialized = valid_profile.to_dict()
+    assert serialized["partner"]["status"] == "partner_points_eligible"
+    assert serialized["qualification"]["level"] == "bachelor_degree"

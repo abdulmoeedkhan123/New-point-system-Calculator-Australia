@@ -23,7 +23,9 @@ Changes currently being planned or developed.
 - Added the initial Python package configuration and runnable Streamlit entry point.
 - Added the first application package status test.
 - Added the applicant profile domain model and Streamlit profile form.
+- Added applicant profile editing and duplicate-scenario support.
 - Added unit coverage for applicant profile validation and serialization.
+- Added a verification-gated migration rule repository foundation.
 
 ### Changed
 - No implementation entries recorded yet.
@@ -38,7 +40,7 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
-- Initial pytest suite passes: 7 tests passed.
+- Initial pytest suite passes: 11 tests passed.
 - Streamlit health endpoint returns `ok`.
 
 ---
@@ -233,7 +235,7 @@ Maintain a release history table.
 |---|---|---|---|
 | 1.0.0 | 24 December 2026 | Initial documentation blueprint | Documentation baseline |
 | 1.1.0 | To be assigned | Runnable application foundation | Implemented |
-| 1.2.0 | To be assigned | Applicant profile management | In progress |
+| 1.2.0 | To be assigned | Applicant profile management | Implemented |
 | 1.3.0 | To be assigned | Rules registry and points calculator | Planned |
 | 1.4.0 | To be assigned | Visa pathway comparison | Planned |
 | 1.5.0 | To be assigned | Historical invitation data | Planned |

@@ -403,8 +403,8 @@ versions are assigned only after the milestone acceptance criteria pass.
 |---|---|---|---|
 | 0 | 1.0.0 | Documentation and repository preparation | COMPLETED |
 | 1 | 1.1.0 | Runnable application foundation | COMPLETED |
-| 2 | 1.2.0 | Applicant profile management | IN_PROGRESS |
-| 3 | 1.3.0 | Migration rules registry and points calculator | NOT_STARTED |
+| 2 | 1.2.0 | Applicant profile management | COMPLETED |
+| 3 | 1.3.0 | Migration rules registry and points calculator | IN_PROGRESS |
 | 4 | 1.4.0 | Visa pathway comparison | NOT_STARTED |
 | 5 | 1.5.0 | Historical invitation data | NOT_STARTED |
 | 6 | 1.6.0 | Historical analysis and dashboards | NOT_STARTED |
@@ -417,8 +417,8 @@ Use the following table to track project progress.
 |---|---|---|
 | M0 | Documentation and repository preparation | COMPLETED |
 | M1 | Runnable application foundation | COMPLETED |
-| M2 | Applicant profile management | IN_PROGRESS |
-| M3 | Rules registry and points calculator | NOT_STARTED |
+| M2 | Applicant profile management | COMPLETED |
+| M3 | Rules registry and points calculator | IN_PROGRESS |
 | M4 | Visa pathway comparison | NOT_STARTED |
 | M5 | Historical invitation data | NOT_STARTED |
 | M6 | Historical analysis dashboard | NOT_STARTED |

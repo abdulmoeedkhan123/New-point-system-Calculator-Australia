@@ -13,6 +13,13 @@ from .models.applicant import (
     PartnerProfile,
     Qualification,
 )
+from .rules import (
+    RuleCategory,
+    RuleRecord,
+    RuleRepository,
+    RulesValidationError,
+    VerificationStatus,
+)
 
 __all__ = [
     "ApplicantProfile",
@@ -24,6 +31,11 @@ __all__ = [
     "PartnerStatus",
     "PartnerProfile",
     "Qualification",
+    "RuleCategory",
+    "RuleRecord",
+    "RuleRepository",
+    "RulesValidationError",
+    "VerificationStatus",
     "get_application_status",
 ]
 

@@ -163,7 +163,9 @@ class ApplicantProfile:
         """Serialize the profile into a UI-independent dictionary."""
         data = asdict(self)
         data["partner_status"] = self.partner_status.value
+        data["partner"]["status"] = self.partner.status.value
         data["education_level"] = self.education_level.value
+        data["qualification"]["level"] = self.qualification.level.value
         data["english_test"]["test_type"] = self.english_test.test_type.value
         data["visa_subclasses"] = list(self.visa_subclasses)
         return data

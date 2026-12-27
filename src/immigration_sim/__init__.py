@@ -27,7 +27,7 @@ from .rules import (
     RulesValidationError,
     VerificationStatus,
 )
-from .interaction.profile_chat import parse_chat_answer
+from .interaction.profile_chat import get_chat_help_response, parse_chat_answer
 
 __all__ = [
     "ApplicantProfile",
@@ -51,6 +51,7 @@ __all__ = [
     "VerificationStatus",
     "get_application_status",
     "parse_chat_answer",
+    "get_chat_help_response",
 ]
 
 

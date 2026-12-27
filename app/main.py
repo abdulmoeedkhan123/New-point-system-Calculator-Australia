@@ -19,21 +19,22 @@ from immigration_sim import (
     calculate_age_points,
     calculate_english_points,
     get_application_status,
+    get_chat_help_response,
     parse_chat_answer,
 )
 
 
 CHAT_FIELDS = (
     ("applicant_id", "What profile name or identifier should I use?"),
-    ("age", "What is the applicant's age at the expected invitation?"),
-    ("partner_status", "What is the partner status: single, partner points eligible, or partner not points eligible?"),
-    ("education_level", "What is the highest qualification: doctorate, honours/masters, bachelor, diploma/certificate, secondary, or no formal qualification?"),
-    ("test_type", "Which English test will be used: IELTS, PTE, TOEFL, Cambridge, or OET?"),
-    ("proficiency", "What is the verified English proficiency level: superior, proficient, or competent?"),
-    ("overall_score", "What is the overall English test score? Please use a number from 0 to 10."),
-    ("overseas_years", "How many years of skilled employment were overseas? Enter 0 if none."),
-    ("australian_years", "How many years of skilled employment were in Australia? Enter 0 if none."),
-    ("occupation_code", "What is the 6-digit ANZSCO occupation code?"),
+    ("age", "How old will the applicant be around the time of invitation?"),
+    ("partner_status", "Would you like to share the applicant's partner situation?"),
+    ("education_level", "What is the applicant's highest qualification? A short description is fine."),
+    ("test_type", "Has the applicant taken an English test? If so, which one?"),
+    ("proficiency", "If known, what English proficiency level has been assessed?"),
+    ("overall_score", "If available, what overall English test score should I note?"),
+    ("overseas_years", "About how many years of skilled work experience were outside Australia?"),
+    ("australian_years", "About how many years of skilled work experience were in Australia?"),
+    ("occupation_code", "If known, what is the applicant's 6-digit ANZSCO occupation code?"),
 )
 
 
@@ -106,8 +107,8 @@ def render_dashboard() -> None:
         default_test_type = EnglishTestType.UNKNOWN
         default_english_proficiency = EnglishProficiency.UNKNOWN
         default_english_score = None
-        default_overseas = 0.0
-        default_australian = 0.0
+        default_overseas = None
+        default_australian = None
         default_occupation = ""
         default_qualification = Qualification()
         default_partner = PartnerProfile()
@@ -295,8 +296,12 @@ def render_dashboard() -> None:
                 ),
             ),
             employment=EmploymentHistory(
-                overseas_years=float(overseas_years),
-                australian_years=float(australian_years),
+                overseas_years=(
+                    float(overseas_years) if overseas_years is not None else None
+                ),
+                australian_years=(
+                    float(australian_years) if australian_years is not None else None
+                ),
             ),
             occupation_code=occupation_code.strip() or None,
             visa_subclasses=("189", "190", "491"),
@@ -386,6 +391,14 @@ def render_dashboard() -> None:
             "messages": [
                 {
                     "role": "assistant",
+                    "content": (
+                        "Hi! I'll help you put together an applicant profile. "
+                        "Answer naturally, ask me to explain anything, or say "
+                        "“skip” if you don't know."
+                    ),
+                },
+                {
+                    "role": "assistant",
                     "content": CHAT_FIELDS[0][1],
                 }
             ],
@@ -401,6 +414,13 @@ def render_dashboard() -> None:
             "messages": [
                 {
                     "role": "assistant",
+                    "content": (
+                        "Hi! Let's start a new profile. Answer naturally, ask "
+                        "me to explain anything, or say “skip” if you're unsure."
+                    ),
+                },
+                {
+                    "role": "assistant",
                     "content": CHAT_FIELDS[0][1],
                 }
             ],
@@ -413,83 +433,114 @@ def render_dashboard() -> None:
             st.write(message["content"])
 
     if not chat_state["complete"]:
-        chat_reply = st.chat_input("Answer the profile assistant")
+        chat_reply = st.chat_input("Ask a question or reply in your own words")
         if chat_reply:
             chat_state["messages"].append(
                 {"role": "user", "content": chat_reply}
             )
             field, _ = CHAT_FIELDS[chat_state["index"]]
-            parsed, error = parse_chat_answer(field, chat_reply)
-
-            if error:
+            help_response = get_chat_help_response(chat_reply, field)
+            if help_response:
                 chat_state["messages"].append(
-                    {"role": "assistant", "content": error}
+                    {"role": "assistant", "content": help_response}
+                )
+                chat_state["messages"].append(
+                    {"role": "assistant", "content": CHAT_FIELDS[chat_state["index"]][1]}
                 )
             else:
-                chat_state["answers"][field] = parsed
-                chat_state["index"] += 1
-
-                if chat_state["index"] < len(CHAT_FIELDS):
-                    next_question = CHAT_FIELDS[chat_state["index"]][1]
+                parsed, error = parse_chat_answer(field, chat_reply)
+                if error:
                     chat_state["messages"].append(
-                        {"role": "assistant", "content": next_question}
+                        {"role": "assistant", "content": error}
                     )
                 else:
-                    answers = chat_state["answers"]
-                    partner_status = PartnerStatus(answers["partner_status"])
-                    profile = ApplicantProfile(
-                        applicant_id=str(answers["applicant_id"]),
-                        age=int(answers["age"]),
-                        partner_status=partner_status,
-                        partner=PartnerProfile(status=partner_status),
-                        education_level=EducationLevel(answers["education_level"]),
-                        qualification=Qualification(
-                            level=EducationLevel(answers["education_level"])
-                        ),
-                        english_test=EnglishTestResult(
-                            test_type=EnglishTestType(answers["test_type"]),
-                            proficiency=EnglishProficiency(answers["proficiency"]),
-                            overall_score=float(answers["overall_score"]),
-                        ),
-                        employment=EmploymentHistory(
-                            overseas_years=float(answers["overseas_years"]),
-                            australian_years=float(answers["australian_years"]),
-                        ),
-                        occupation_code=str(answers["occupation_code"]),
-                        visa_subclasses=("189", "190", "491"),
-                    )
+                    chat_state["answers"][field] = parsed
+                    chat_state["index"] += 1
 
-                    try:
-                        profile.validate()
-                    except ApplicantValidationError as error:
+                    if chat_state["index"] < len(CHAT_FIELDS):
+                        next_question = CHAT_FIELDS[chat_state["index"]][1]
                         chat_state["messages"].append(
-                            {
-                                "role": "assistant",
-                                "content": f"I could not save the profile: {error}",
-                            }
+                            {"role": "assistant", "content": next_question}
                         )
-                        chat_state["complete"] = True
                     else:
-                        applicant_id = profile.applicant_id
-                        if applicant_id in st.session_state["applicant_profiles"]:
-                            suffix = 2
-                            while f"{applicant_id}-{suffix}" in st.session_state["applicant_profiles"]:
-                                suffix += 1
-                            applicant_id = f"{applicant_id}-{suffix}"
-                            profile = replace(profile, applicant_id=applicant_id)
-
-                        st.session_state["applicant_profiles"][applicant_id] = profile
-                        chat_state["messages"].append(
-                            {
-                                "role": "assistant",
-                                "content": (
-                                    f"Profile '{applicant_id}' is complete and saved for "
-                                    "this session."
-                                ),
-                            }
+                        answers = chat_state["answers"]
+                        partner_status = PartnerStatus(
+                            answers["partner_status"] or "unknown"
                         )
-                        chat_state["complete"] = True
+                        education_level = EducationLevel(
+                            answers["education_level"] or "unknown"
+                        )
+                        profile = ApplicantProfile(
+                            applicant_id=str(answers["applicant_id"]),
+                            age=answers["age"],
+                            partner_status=partner_status,
+                            partner=PartnerProfile(status=partner_status),
+                            education_level=education_level,
+                            qualification=Qualification(level=education_level),
+                            english_test=EnglishTestResult(
+                                test_type=EnglishTestType(
+                                    answers["test_type"] or "unknown"
+                                ),
+                                proficiency=EnglishProficiency(
+                                    answers["proficiency"] or "unknown"
+                                ),
+                                overall_score=answers["overall_score"],
+                            ),
+                            employment=EmploymentHistory(
+                                overseas_years=answers["overseas_years"],
+                                australian_years=answers["australian_years"],
+                            ),
+                            occupation_code=answers["occupation_code"],
+                            visa_subclasses=("189", "190", "491"),
+                        )
 
+                        try:
+                            profile.validate()
+                        except ApplicantValidationError as error:
+                            chat_state["messages"].append(
+                                {
+                                    "role": "assistant",
+                                    "content": f"I couldn't save that profile yet: {error}",
+                                }
+                            )
+                            chat_state["complete"] = True
+                        else:
+                            applicant_id = profile.applicant_id
+                            if applicant_id in st.session_state["applicant_profiles"]:
+                                suffix = 2
+                                while f"{applicant_id}-{suffix}" in st.session_state["applicant_profiles"]:
+                                    suffix += 1
+                                applicant_id = f"{applicant_id}-{suffix}"
+                                profile = replace(profile, applicant_id=applicant_id)
+
+                            st.session_state["applicant_profiles"][applicant_id] = profile
+                            chat_state["messages"].append(
+                                {
+                                    "role": "assistant",
+                                    "content": (
+                                        f"Thanks, {applicant_id}'s profile is saved for "
+                                        "this session. You can still ask me what the "
+                                        "calculator supports."
+                                    ),
+                                }
+                            )
+                            chat_state["complete"] = True
+
+            st.rerun()
+    else:
+        follow_up = st.chat_input("Ask about this profile or the calculator")
+        if follow_up:
+            chat_state["messages"].append({"role": "user", "content": follow_up})
+            response = get_chat_help_response(follow_up, "")
+            if response is None:
+                response = (
+                    "I can explain the saved profile and the calculator's current "
+                    "age and English features, but I can't provide personal migration "
+                    "advice or confirm visa eligibility."
+                )
+            chat_state["messages"].append(
+                {"role": "assistant", "content": response}
+            )
             st.rerun()
 
     st.warning(

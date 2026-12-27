@@ -53,8 +53,19 @@ def test_missing_profile_fields_are_identified_not_treated_as_negative() -> None
         "english_test.test_type",
         "english_test.proficiency",
         "english_test.overall_score",
+        "employment.overseas_years",
+        "employment.australian_years",
         "occupation_code",
     }
+
+
+def test_partial_profile_can_be_saved_with_unknown_information() -> None:
+    profile = ApplicantProfile(applicant_id="partial-profile")
+
+    profile.validate()
+
+    assert "age" in profile.missing_fields
+    assert "english_test.test_type" in profile.missing_fields
 
 
 @pytest.mark.parametrize("age", [17, 121])

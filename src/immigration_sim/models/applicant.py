@@ -63,15 +63,9 @@ class EnglishTestResult:
     speaking_score: float | None = None
 
     def validate(self) -> list[str]:
-        """Return field names that are incomplete or invalid."""
+        """Return field names with structurally invalid scores."""
         errors: list[str] = []
-        if self.test_type is EnglishTestType.UNKNOWN:
-            errors.append("english_test.test_type")
-        if self.proficiency is EnglishProficiency.UNKNOWN:
-            errors.append("english_test.proficiency")
-        if self.overall_score is None:
-            errors.append("english_test.overall_score")
-        elif self.overall_score < 0:
+        if self.overall_score is not None and self.overall_score < 0:
             errors.append("english_test.overall_score")
         for name, score in (
             ("listening_score", self.listening_score),
@@ -88,15 +82,15 @@ class EnglishTestResult:
 class EmploymentHistory:
     """Employment duration inputs kept separate from points rules."""
 
-    overseas_years: float = 0
-    australian_years: float = 0
+    overseas_years: float | None = None
+    australian_years: float | None = None
 
     def validate(self) -> list[str]:
         """Return invalid employment duration field names."""
         errors: list[str] = []
-        if self.overseas_years < 0:
+        if self.overseas_years is not None and self.overseas_years < 0:
             errors.append("employment.overseas_years")
-        if self.australian_years < 0:
+        if self.australian_years is not None and self.australian_years < 0:
             errors.append("employment.australian_years")
         return errors
 
@@ -145,7 +139,16 @@ class ApplicantProfile:
             missing.append("partner_status")
         if self.education_level is EducationLevel.UNKNOWN:
             missing.append("education_level")
-        missing.extend(self.english_test.validate())
+        if self.english_test.test_type is EnglishTestType.UNKNOWN:
+            missing.append("english_test.test_type")
+        if self.english_test.proficiency is EnglishProficiency.UNKNOWN:
+            missing.append("english_test.proficiency")
+        if self.english_test.overall_score is None:
+            missing.append("english_test.overall_score")
+        if self.employment.overseas_years is None:
+            missing.append("employment.overseas_years")
+        if self.employment.australian_years is None:
+            missing.append("employment.australian_years")
         if not self.occupation_code:
             missing.append("occupation_code")
         return tuple(missing)

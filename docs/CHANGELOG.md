@@ -26,6 +26,7 @@ Changes currently being planned or developed.
 - Added applicant profile editing and duplicate-scenario support.
 - Added unit coverage for applicant profile validation and serialization.
 - Added a verification-gated migration rule repository foundation.
+- Added verified Schedule 6D age points with boundary tests and a dashboard result.
 
 ### Changed
 - No implementation entries recorded yet.

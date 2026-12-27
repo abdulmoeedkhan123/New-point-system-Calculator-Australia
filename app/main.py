@@ -1,6 +1,7 @@
 """Streamlit entry point for the Australian Immigration Simulator."""
 
 from dataclasses import replace
+from datetime import date
 
 import streamlit as st
 
@@ -14,6 +15,7 @@ from immigration_sim import (
     PartnerProfile,
     PartnerStatus,
     Qualification,
+    calculate_age_points,
     get_application_status,
 )
 
@@ -285,6 +287,32 @@ def render_dashboard() -> None:
             st.success(f"Duplicated as {duplicate_id}.")
         st.subheader("Saved profile")
         st.json(saved_profile.to_dict())
+        if st.button("Calculate age points"):
+            age_result = calculate_age_points(saved_profile, date.today())
+            st.subheader("Verified age points")
+            st.metric("Age points", age_result.points if age_result.points is not None else "Unknown")
+            st.write(age_result.explanation)
+            st.caption(
+                f"Rules: {age_result.rules_version} | "
+                f"Rule: {age_result.rule_id or 'not applicable'}"
+            )
+            st.caption(age_result.source_url)
+
+    if submitted:
+        try:
+            profile.validate()
+        except ApplicantValidationError:
+            pass
+        else:
+            age_result = calculate_age_points(profile, date.today())
+            st.subheader("Verified age points")
+            st.metric("Age points", age_result.points if age_result.points is not None else "Unknown")
+            st.write(age_result.explanation)
+            st.caption(
+                f"Rules: {age_result.rules_version} | "
+                f"Rule: {age_result.rule_id or 'not applicable'}"
+            )
+            st.caption(age_result.source_url)
 
     st.warning(
         "The points calculator and migration-rule engine are not implemented yet. "

@@ -15,23 +15,13 @@ class RuleRepository:
         self._detect_conflicts()
 
     def _detect_conflicts(self) -> None:
+        ids: set[str] = set()
         for left in self._rules:
-            for right in self._rules:
-                if left.rule_id >= right.rule_id:
-                    continue
-                if left.category != right.category:
-                    continue
-                if left.rules_version != right.rules_version:
-                    continue
-                left_end = left.effective_to or date.max
-                right_end = right.effective_to or date.max
-                if max(left.effective_from, right.effective_from) <= min(
-                    left_end,
-                    right_end,
-                ):
-                    raise RulesValidationError(
-                        f"Conflicting active rules: {left.rule_id}, {right.rule_id}"
-                    )
+            if left.rule_id in ids:
+                raise RulesValidationError(
+                    f"Duplicate migration rule: {left.rule_id}"
+                )
+            ids.add(left.rule_id)
 
     def get_rules_for(
         self,

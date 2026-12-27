@@ -579,6 +579,18 @@ The Rules Engine is considered ready for MVP use when:
 
 ## 19. Version History
 
+## Implemented verified category
+
+The first implemented category is age, based on Schedule 6D, Part 6D.1 of
+the Migration Regulations 1994, compilation C296 dated 16 December 2026.
+
+Official source:
+https://www.legislation.gov.au/F1996B03551/latest/text
+
+The rule set is stored in `src/immigration_sim/rules/age_rules.py` and uses
+the rules version `MGR1994-C296`. No additional migration categories are
+verified or active until they are sourced and tested.
+
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 24 December 2026 | Initial Rules Engine specification |

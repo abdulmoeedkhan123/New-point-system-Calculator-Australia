@@ -13,6 +13,7 @@ from .models.applicant import (
     PartnerProfile,
     Qualification,
 )
+from .calculator import AgePointsResult, calculate_age_points
 from .rules import (
     RuleCategory,
     RuleRecord,
@@ -31,6 +32,8 @@ __all__ = [
     "PartnerStatus",
     "PartnerProfile",
     "Qualification",
+    "AgePointsResult",
+    "calculate_age_points",
     "RuleCategory",
     "RuleRecord",
     "RuleRepository",

@@ -7,6 +7,7 @@ from .models import (
     VerificationStatus,
 )
 from .repository import RuleRepository
+from .age_rules import RULES_VERSION, SOURCE_URL, verified_age_rules
 
 __all__ = [
     "RuleCategory",
@@ -14,4 +15,7 @@ __all__ = [
     "RuleRepository",
     "RulesValidationError",
     "VerificationStatus",
+    "RULES_VERSION",
+    "SOURCE_URL",
+    "verified_age_rules",
 ]

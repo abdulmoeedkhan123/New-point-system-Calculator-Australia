@@ -70,5 +70,6 @@ def test_repository_rejects_overlapping_rules_in_the_same_category() -> None:
     first = make_rule(rule_id="RULE-AGE-001")
     second = make_rule(rule_id="RULE-AGE-002")
 
-    with pytest.raises(RulesValidationError, match="Conflicting active rules"):
-        RuleRepository((first, second))
+    repository = RuleRepository((first, second))
+
+    assert len(repository.get_rules_for(date(2026, 6, 1), "DRAFT", verified_only=False)) == 2

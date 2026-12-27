@@ -97,6 +97,21 @@ def test_negative_employment_years_are_rejected() -> None:
         profile.validate()
 
 
+@pytest.mark.parametrize("field", ["overseas_years", "australian_years"])
+def test_non_finite_employment_years_are_rejected(field: str) -> None:
+    employment = EmploymentHistory(
+        overseas_years=float("nan"),
+        australian_years=float("inf"),
+    )
+    profile = ApplicantProfile(
+        applicant_id="example-non-finite",
+        employment=employment,
+    )
+
+    with pytest.raises(ApplicantValidationError, match="employment\\."):
+        profile.validate()
+
+
 def test_invalid_occupation_code_is_rejected() -> None:
     profile = ApplicantProfile(
         applicant_id="example-5",

@@ -118,9 +118,13 @@ class EmploymentHistory:
     def validate(self) -> list[str]:
         """Return invalid employment duration field names."""
         errors: list[str] = []
-        if self.overseas_years is not None and self.overseas_years < 0:
+        if self.overseas_years is not None and (
+            not isfinite(self.overseas_years) or self.overseas_years < 0
+        ):
             errors.append("employment.overseas_years")
-        if self.australian_years is not None and self.australian_years < 0:
+        if self.australian_years is not None and (
+            not isfinite(self.australian_years) or self.australian_years < 0
+        ):
             errors.append("employment.australian_years")
         return errors
 

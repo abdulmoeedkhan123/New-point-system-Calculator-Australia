@@ -19,6 +19,7 @@ from .age_rules import (
 from .english_rules import (
     verified_english_rules,
 )
+from .schedule6d_rules import verified_schedule6d_rules
 
 __all__ = [
     "RuleCategory",
@@ -34,4 +35,5 @@ __all__ = [
     "RULES_COVERAGE_START",
     "verified_age_rules",
     "verified_english_rules",
+    "verified_schedule6d_rules",
 ]

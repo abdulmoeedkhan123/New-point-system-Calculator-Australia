@@ -24,6 +24,29 @@ class RuleRepository:
                 )
             ids.add(key)
 
+        for index, left in enumerate(self._rules):
+            for right in self._rules[index + 1 :]:
+                if (
+                    left.rules_version != right.rules_version
+                    or left.category != right.category
+                    or left.condition_definition != right.condition_definition
+                ):
+                    continue
+                if (
+                    left.effective_to is not None
+                    and left.effective_to < right.effective_from
+                ):
+                    continue
+                if (
+                    right.effective_to is not None
+                    and right.effective_to < left.effective_from
+                ):
+                    continue
+                raise RulesValidationError(
+                    "Conflicting migration rules: "
+                    f"{left.rule_id} and {right.rule_id}"
+                )
+
     def get_rules_for(
         self,
         assessment_date: date,

@@ -15,7 +15,12 @@ from ..rules.age_rules import (
     REFORM_APPLICATION_DATE,
     REFORM_RULES_VERSION,
     RULES_COVERAGE_START,
+    verified_age_rules,
 )
+from ..rules.english_rules import verified_english_rules
+from ..rules.models import RulesValidationError
+from ..rules.repository import RuleRepository
+from ..rules.schedule6d_rules import verified_schedule6d_rules
 from .age_calculator import calculate_age_points
 from .english_calculator import calculate_english_points
 
@@ -62,6 +67,10 @@ def calculate_points_assessment(
     """Calculate every applicable Schedule 6D category for a visa subclass."""
     if subclass not in SUPPORTED_SUBCLASSES:
         raise ValueError(f"Unsupported skilled visa subclass: {subclass}")
+    if invitation_date > date.max:
+        raise ValueError("Invalid invitation date")
+    if invitation_date < application_date:
+        raise ValueError("Invitation date cannot be before the application date")
     profile.validate()
     rules_version = (
         REFORM_RULES_VERSION
@@ -175,6 +184,11 @@ def calculate_points_assessment(
         )
 
     result_categories = tuple(categories)
+    _validate_category_rule_traceability(
+        result_categories,
+        application_date,
+        rules_version,
+    )
     known_points = sum(
         category.points for category in result_categories if category.points is not None
     )
@@ -189,6 +203,38 @@ def calculate_points_assessment(
         known_points=known_points,
         categories=result_categories,
     )
+
+
+def _validate_category_rule_traceability(
+    categories: tuple[CategoryPoints, ...],
+    application_date: date,
+    rules_version: str,
+) -> None:
+    """Require every awarded rule identifier to exist in the effective catalog."""
+    catalog = (
+        *verified_age_rules(),
+        *verified_english_rules(),
+        *verified_schedule6d_rules(),
+    )
+    repository = RuleRepository(catalog)
+    effective_rules = repository.get_rules_for(
+        application_date,
+        rules_version,
+        verified_only=True,
+    )
+    effective_ids = {rule.rule_id for rule in effective_rules}
+
+    for category in categories:
+        missing = tuple(
+            rule_id
+            for rule_id in category.rule_ids
+            if rule_id not in effective_ids
+        )
+        if missing:
+            raise RulesValidationError(
+                f"{category.category} references missing or ineffective rules: "
+                + ", ".join(missing)
+            )
 
 
 def _category_names(rules_version: str) -> tuple[str, ...]:

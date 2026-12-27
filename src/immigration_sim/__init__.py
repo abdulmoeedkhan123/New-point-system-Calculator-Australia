@@ -29,6 +29,7 @@ from .rules import (
     RuleRepository,
     RulesValidationError,
     VerificationStatus,
+    verified_schedule6d_rules,
 )
 from .interaction.profile_chat import get_chat_help_response, parse_chat_answer
 
@@ -55,6 +56,7 @@ __all__ = [
     "RuleRepository",
     "RulesValidationError",
     "VerificationStatus",
+    "verified_schedule6d_rules",
     "get_application_status",
     "parse_chat_answer",
     "get_chat_help_response",

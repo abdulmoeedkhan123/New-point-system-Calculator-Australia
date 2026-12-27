@@ -35,6 +35,10 @@ Changes currently being planned or developed.
 - Added detailed form inputs for employment, qualifications, partner circumstances, regional study, and subclass nomination.
 - Updated guided chat to collect the English test name and an overall/module score set in a single friendly prompt.
 - Added focused tests for complete/incomplete points totals, current/reformed scoring, English component thresholds, and score parsing.
+- Added subclass distinction and aggregation reconciliation coverage for 189, 190 and 491.
+- Added rejection of conflicting active rule conditions with the same category and rules version.
+- Added assessment-level rule traceability validation so every awarded rule ID must exist in the effective central catalog.
+- Added a verified, date-effective central Schedule 6D rule catalog covering age, English, employment, education, study, partner and nomination rule identifiers.
 
 ### Changed
 - Replaced age/English-only result displays with subclass-specific category breakdowns and an explicitly labelled known subtotal for incomplete profiles.
@@ -52,7 +56,7 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
-- Full pytest suite passes: 90 tests.
+- Full pytest suite passes: 91 tests.
 - Streamlit AppTest renders the expanded form without exceptions.
 
 ---

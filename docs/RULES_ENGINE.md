@@ -647,6 +647,13 @@ test-date conditions.
 The implementation is in `src/immigration_sim/rules/english_rules.py` and
 `src/immigration_sim/calculator/english_calculator.py`.
 
+## Central Schedule 6D catalog
+
+The versioned positive-point rule catalog is implemented in
+`src/immigration_sim/rules/schedule6d_rules.py`. It registers supported
+Schedule 6D category rule identifiers for the current and reformed rule
+versions and keeps them accessible through `RuleRepository`.
+
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 24 December 2026 | Initial Rules Engine specification |

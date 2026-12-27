@@ -140,3 +140,61 @@ def test_regional_study_points_require_the_australian_study_requirement() -> Non
     )
 
     assert category(assessment, "REGIONAL_STUDY").points == 0
+
+
+def test_subclass_189_breakdown_has_no_nomination_or_regional_points() -> None:
+    assessment = calculate_points_assessment(
+        complete_profile(),
+        "189",
+        date(2026, 12, 27),
+        date(2026, 12, 27),
+    )
+
+    assert category(assessment, "NOMINATION").points == 0
+    assert category(assessment, "NOMINATION").status == "NOT_APPLICABLE"
+    assert category(assessment, "REGIONAL_STUDY").points == 0
+    assert category(assessment, "REGIONAL_STUDY").status == "NOT_APPLICABLE"
+
+
+def test_subclass_491_nomination_is_distinct_from_subclass_190_nomination() -> None:
+    assessment = calculate_points_assessment(
+        complete_profile(),
+        "491",
+        date(2026, 12, 27),
+        date(2026, 12, 27),
+    )
+
+    assert category(assessment, "NOMINATION").points == 15
+    assert category(assessment, "NOMINATION").rule_ids == ("6D131",)
+
+
+def test_current_category_breakdown_reconciles_to_total() -> None:
+    assessment = calculate_points_assessment(
+        complete_profile(),
+        "190",
+        date(2026, 12, 27),
+        date(2026, 12, 27),
+    )
+
+    assert assessment.status == "COMPLETE"
+    assert assessment.known_points == assessment.total_points
+    assert sum(
+        item.points
+        for item in assessment.categories
+        if item.points is not None
+    ) == assessment.total_points
+
+
+def test_all_supported_subclasses_return_complete_current_rule_breakdowns() -> None:
+    for subclass in ("189", "190", "491"):
+        assessment = calculate_points_assessment(
+            complete_profile(),
+            subclass,
+            date(2026, 12, 27),
+            date(2026, 12, 27),
+        )
+
+        assert assessment.status == "COMPLETE"
+        assert assessment.total_points is not None
+        assert assessment.known_points == assessment.total_points
+        assert all(item.points is not None for item in assessment.categories)

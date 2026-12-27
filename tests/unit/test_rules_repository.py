@@ -9,6 +9,7 @@ from immigration_sim import (
     RuleRepository,
     RulesValidationError,
     VerificationStatus,
+    verified_schedule6d_rules,
 )
 
 
@@ -92,3 +93,44 @@ def test_same_rule_id_is_allowed_across_rule_versions() -> None:
 
     assert repository.get_rules_for(date(2026, 6, 1), "DRAFT") == (current,)
     assert repository.get_rules_for(date(2027, 6, 1), "NEXT") == (future,)
+
+
+def test_central_schedule6d_catalog_is_valid_and_versioned() -> None:
+    rules = verified_schedule6d_rules()
+    repository = RuleRepository(rules)
+
+    current = repository.get_rules_for(
+        date(2026, 12, 27),
+        "MGR1994-C296",
+    )
+    reform = repository.get_rules_for(
+        date(2027, 7, 1),
+        "MGR1994-PTREFORM-2026",
+    )
+
+    assert current
+    assert reform
+    assert all(rule.verification_status is VerificationStatus.VERIFIED for rule in rules)
+
+
+def test_repository_rejects_conflicting_active_conditions() -> None:
+    first = RuleRecord(
+        **{
+            **make_rule(
+                rule_id="RULE-AGE-001",
+                category=RuleCategory.AGE,
+                effective_from=date(2026, 1, 1),
+                status=VerificationStatus.VERIFIED,
+            ).__dict__,
+            "last_reviewed": date(2026, 1, 1),
+            "points_value": 30,
+        }
+    )
+    second = replace(
+        first,
+        rule_id="RULE-AGE-002",
+        points_value=25,
+    )
+
+    with pytest.raises(RulesValidationError, match="Conflicting migration rules"):
+        RuleRepository((first, second))

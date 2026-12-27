@@ -123,3 +123,25 @@ def test_english_test_must_be_valid_on_invitation_date() -> None:
     assert result.status == "NOT_AWARDED"
     assert result.points == 0
     assert "three years" in result.explanation
+
+
+def test_component_scores_outside_test_scale_are_unknown_not_zero_points() -> None:
+    result = calculate_english_points(
+        ApplicantProfile(
+            applicant_id="invalid-ielts-scale",
+            english_test=EnglishTestResult(
+                test_type=EnglishTestType.IELTS,
+                test_date=date(2026, 1, 1),
+                listening_score=10,
+                reading_score=8,
+                writing_score=8,
+                speaking_score=8,
+                at_test_center=True,
+            ),
+        ),
+        date(2026, 12, 27),
+    )
+
+    assert result.status == "UNKNOWN"
+    assert result.points is None
+    assert "maximum" in result.explanation

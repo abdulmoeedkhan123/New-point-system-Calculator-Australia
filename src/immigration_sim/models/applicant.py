@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass
 from datetime import date
 from enum import Enum
+from math import isfinite
 from typing import Any
 
 
@@ -42,7 +43,7 @@ class EnglishTestType(str, Enum):
 
 
 class EnglishProficiency(str, Enum):
-    """Applicant-selected English proficiency levels for points testing."""
+    """English proficiency levels inferred from English test evidence."""
 
     UNKNOWN = "unknown"
     COMPETENT = "competent"
@@ -73,7 +74,9 @@ class EnglishTestResult:
     def validate(self) -> list[str]:
         """Return field names with structurally invalid scores."""
         errors: list[str] = []
-        if self.overall_score is not None and self.overall_score < 0:
+        if self.overall_score is not None and (
+            not isfinite(self.overall_score) or self.overall_score < 0
+        ):
             errors.append("english_test.overall_score")
         for name, score in (
             ("listening_score", self.listening_score),
@@ -81,16 +84,27 @@ class EnglishTestResult:
             ("writing_score", self.writing_score),
             ("speaking_score", self.speaking_score),
         ):
-            if isinstance(score, (float, int)) and score < 0:
-                errors.append(f"english_test.{name}")
+            if isinstance(score, (float, int)):
+                if not isfinite(score) or score < 0:
+                    errors.append(f"english_test.{name}")
             elif isinstance(score, str) and score.upper() not in {"A", "B", "C", "D", "E"}:
                 try:
                     numeric_score = float(score)
                 except ValueError:
                     errors.append(f"english_test.{name}")
                 else:
-                    if numeric_score < 0:
+                    if not isfinite(numeric_score) or numeric_score < 0:
                         errors.append(f"english_test.{name}")
+            elif (
+                isinstance(score, str)
+                and score.upper() in {"A", "B", "C", "D", "E"}
+                and (
+                    self.test_type is not EnglishTestType.OET
+                    or self.test_date is None
+                    or self.test_date >= date(2025, 8, 7)
+                )
+            ):
+                errors.append(f"english_test.{name}")
         return errors
 
 

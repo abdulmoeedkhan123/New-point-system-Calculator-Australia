@@ -1,0 +1,142 @@
+from datetime import date
+from dataclasses import replace
+
+from immigration_sim import (
+    ApplicantProfile,
+    EducationLevel,
+    EnglishTestResult,
+    EnglishTestType,
+    EmploymentHistory,
+    PartnerProfile,
+    PartnerStatus,
+    Qualification,
+    calculate_points_assessment,
+)
+
+
+def complete_profile() -> ApplicantProfile:
+    return ApplicantProfile(
+        applicant_id="complete",
+        age=32,
+        partner_status=PartnerStatus.SINGLE,
+        partner=PartnerProfile(status=PartnerStatus.SINGLE),
+        education_level=EducationLevel.PHD,
+        qualification=Qualification(
+            level=EducationLevel.PHD,
+            australian=True,
+            recognised_standard=False,
+            trade_qualification=False,
+            assessing_authority_suitable=False,
+            australian_study_requirement=True,
+            specialist_education=True,
+            professional_year=True,
+            credentialled_community_language=True,
+            regional_study=True,
+            priority_skills_met=True,
+        ),
+        english_test=EnglishTestResult(
+            test_type=EnglishTestType.IELTS,
+            test_date=date(2026, 1, 1),
+            listening_score=8,
+            reading_score=8,
+            writing_score=8,
+            speaking_score=8,
+            at_test_center=True,
+        ),
+        employment=EmploymentHistory(overseas_years=8, australian_years=8),
+        occupation_code="261313",
+        occupation_skill_level=1,
+        nomination_confirmed=True,
+        nomination_group=3,
+        regional_sponsorship_accepted=True,
+        regional_sponsorship_group=3,
+    )
+
+
+def category(assessment, name: str):
+    return next(item for item in assessment.categories if item.category == name)
+
+
+def test_current_rules_calculate_complete_subclass_190_breakdown() -> None:
+    assessment = calculate_points_assessment(
+        complete_profile(),
+        "190",
+        date(2026, 12, 27),
+        date(2026, 12, 27),
+    )
+
+    assert assessment.status == "COMPLETE"
+    assert assessment.total_points == 135
+    assert category(assessment, "EMPLOYMENT").points == 20
+    assert category(assessment, "REGIONAL_STUDY").points == 5
+    assert category(assessment, "NOMINATION").points == 5
+
+
+def test_reformed_rules_include_regional_study_and_group_nomination_points() -> None:
+    assessment = calculate_points_assessment(
+        complete_profile(),
+        "190",
+        date(2027, 7, 1),
+        date(2027, 7, 1),
+    )
+
+    assert assessment.status == "COMPLETE"
+    assert assessment.total_points == 192
+    assert category(assessment, "ENGLISH").points == 40
+    assert category(assessment, "REGIONAL_STUDY").points == 5
+    assert category(assessment, "REGIONAL_STUDY").rule_ids == ("6D71",)
+    assert category(assessment, "NOMINATION").points == 15
+    assert category(assessment, "NOMINATION").rule_ids == ("6D93",)
+
+
+def test_missing_applicant_information_is_not_reported_as_a_complete_total() -> None:
+    assessment = calculate_points_assessment(
+        ApplicantProfile(applicant_id="partial"),
+        "189",
+        date(2026, 12, 27),
+        date(2026, 12, 27),
+    )
+
+    assert assessment.status == "INCOMPLETE"
+    assert assessment.total_points is None
+    assert assessment.known_points == 0
+
+
+def test_priority_skills_can_earn_reformed_education_points_without_a_degree() -> None:
+    profile = complete_profile()
+    profile = replace(
+        profile,
+        education_level=EducationLevel.UNKNOWN,
+        qualification=Qualification(priority_skills_met=True),
+    )
+
+    assessment = calculate_points_assessment(
+        profile,
+        "189",
+        date(2027, 7, 1),
+        date(2027, 7, 1),
+    )
+
+    assert category(assessment, "EDUCATION").points == 50
+    assert category(assessment, "EDUCATION").rule_ids == ("6D41",)
+
+
+def test_regional_study_points_require_the_australian_study_requirement() -> None:
+    profile = complete_profile()
+    profile = replace(
+        profile,
+        qualification=replace(
+            profile.qualification,
+            australian_study_requirement=False,
+            regional_study=True,
+        ),
+    )
+
+    assessment = calculate_points_assessment(
+        profile,
+        "190",
+        date(2026, 12, 27),
+        date(2026, 12, 27),
+    )
+
+    assert category(assessment, "REGIONAL_STUDY").points == 0

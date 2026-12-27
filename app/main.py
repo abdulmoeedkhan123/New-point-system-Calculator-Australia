@@ -33,9 +33,9 @@ CHAT_FIELDS = (
     ("test_type", "Has the applicant taken an English test? If so, which one?"),
     (
         "english_scores",
-        "What was the test's overall score and each module score (listening, reading, writing, speaking)? "
+        "What overall score (if reported) and each module score (listening, reading, writing, speaking) did you get? "
         "For example: overall 8, listening 8.5, reading 8, writing 7.5, speaking 8. "
-        "If you know them, include the test date and whether it was at a secure test centre.",
+        "For a points result, include the test date and whether it was at a secure test centre.",
     ),
     ("overseas_years", "About how many years of skilled work experience were outside Australia?"),
     ("australian_years", "About how many years of skilled work experience were in Australia?"),
@@ -102,14 +102,14 @@ def _render_points_assessment(
         [
             {
                 "Category": item.category.replace("_", " ").title(),
-                "Points": item.points if item.points is not None else "Unknown",
+                "Points": str(item.points) if item.points is not None else "Unknown",
                 "Status": item.status.replace("_", " ").title(),
                 "Explanation": item.explanation,
             }
             for item in assessment.categories
         ],
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
     with st.expander("Rule sources and details"):
         for item in assessment.categories:
@@ -148,8 +148,8 @@ def render_dashboard() -> None:
 
     st.subheader("Applicant profile")
     st.caption(
-        "Enter profile information for scenario planning. This form does not award "
-        "points or determine visa eligibility."
+        "Enter profile information for a category-by-category points assessment. "
+        "Unknown answers are shown as incomplete rather than treated as zero."
     )
 
     if "applicant_profiles" not in st.session_state:
@@ -326,7 +326,7 @@ def render_dashboard() -> None:
             ),
         )
         regional_study = st.selectbox(
-            "Regional study",
+            "Meets the regional study points conditions (Australian study, regional campus and residence)",
             options=["Unknown", "Yes", "No"],
             index=(
                 0
@@ -588,7 +588,7 @@ def render_dashboard() -> None:
                     status=partner_status,
                     competent_english=_optional_answer(partner_competent_english),
                     skilled=_optional_answer(partner_skilled),
-                    age=int(partner_age),
+                    age=int(partner_age) if partner_age is not None else None,
                     same_subclass_applicant=_optional_answer(partner_same_subclass),
                     australian_citizen_or_pr=_optional_answer(partner_australian),
                     qualification=partner_qualification,

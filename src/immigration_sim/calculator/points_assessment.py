@@ -77,7 +77,7 @@ def calculate_points_assessment(
     if application_date < RULES_COVERAGE_START:
         categories = tuple(
             _unknown(category, "Verified rules are unavailable for this date.", source_url)
-            for category in _category_names(subclass, rules_version)
+            for category in _category_names(rules_version)
         )
         return PointsAssessment(
             subclass=subclass,
@@ -168,11 +168,7 @@ def calculate_points_assessment(
                     "6D61",
                     source_url,
                 ),
-                _not_applicable(
-                    "REGIONAL_STUDY",
-                    "Regional study is not a points category in the reformed Schedule 6D.",
-                    source_url,
-                ),
+                _regional_study(profile, subclass, source_url, is_reform=True),
                 _reformed_partner(profile, source_url),
                 _reformed_nomination(profile, subclass, source_url),
             )
@@ -195,7 +191,7 @@ def calculate_points_assessment(
     )
 
 
-def _category_names(subclass: str, rules_version: str) -> tuple[str, ...]:
+def _category_names(rules_version: str) -> tuple[str, ...]:
     names = ["AGE", "ENGLISH", "EMPLOYMENT", "EDUCATION"]
     if rules_version == CURRENT_RULES_VERSION:
         names.extend(
@@ -204,13 +200,20 @@ def _category_names(subclass: str, rules_version: str) -> tuple[str, ...]:
                 "AUSTRALIAN_STUDY",
                 "PROFESSIONAL_YEAR",
                 "COMMUNITY_LANGUAGE",
+                "REGIONAL_STUDY",
             ]
         )
-        if subclass in ("190", "491"):
-            names.append("REGIONAL_STUDY")
         names.extend(["PARTNER", "NOMINATION"])
     else:
-        names.extend(["AUSTRALIAN_STUDY", "COMMUNITY_LANGUAGE", "PARTNER", "NOMINATION"])
+        names.extend(
+            [
+                "AUSTRALIAN_STUDY",
+                "COMMUNITY_LANGUAGE",
+                "REGIONAL_STUDY",
+                "PARTNER",
+                "NOMINATION",
+            ]
+        )
     return tuple(names)
 
 
@@ -382,6 +385,8 @@ def _reformed_education(
 ) -> CategoryPoints:
     qualification = profile.qualification
     level = qualification.level
+    qualification_points: int | None
+    qualification_rule = ""
     if level is EducationLevel.PHD and (
         qualification.australian is True or qualification.recognised_standard is True
     ):
@@ -401,8 +406,6 @@ def _reformed_education(
     elif qualification.assessing_authority_suitable is True:
         qualification_points = 10
         qualification_rule = "6D46"
-    elif level is EducationLevel.UNKNOWN:
-        return _unknown("EDUCATION", "Highest qualification is missing.", source_url)
     elif (
         level in (EducationLevel.PHD, EducationLevel.BACHELOR, EducationLevel.HONOURS_MASTERS)
         and qualification.australian is False
@@ -415,18 +418,10 @@ def _reformed_education(
         )
     elif level is EducationLevel.DIPLOMA and qualification.australian is None:
         return _unknown("EDUCATION", "Confirm whether the diploma was awarded by an Australian institution.", source_url)
-    elif (
-        qualification.priority_skills_met is None
-        and qualification.level is not EducationLevel.PHD
-    ):
-        return _unknown(
-            "EDUCATION",
-            "The reformed education category also requires confirmation of the official priority-skills requirement.",
-            source_url,
-        )
     else:
-        qualification_points = 0
-        qualification_rule = ""
+        qualification_points = (
+            None if level is EducationLevel.UNKNOWN else 0
+        )
 
     if qualification.priority_skills_met is None:
         if qualification_points == 50:
@@ -445,11 +440,15 @@ def _reformed_education(
     if qualification.priority_skills_met:
         return _awarded(
             "EDUCATION",
-            max(50, qualification_points),
+            max(50, qualification_points or 0),
             "The official priority-skills requirement is reported as met.",
-            ("6D41",) if qualification_points <= 50 else ("6D41", qualification_rule),
+            ("6D41",)
+            if qualification_points is None or qualification_points <= 50
+            else ("6D41", qualification_rule),
             source_url,
         )
+    if qualification_points is None:
+        return _unknown("EDUCATION", "Highest qualification is missing.", source_url)
     if qualification_points:
         return _awarded(
             "EDUCATION",
@@ -623,11 +622,35 @@ def _regional_study(
 ) -> CategoryPoints:
     if subclass == "189":
         return _not_applicable("REGIONAL_STUDY", "Regional study points apply only to Subclass 190 and 491.", source_url)
+    australian_study_requirement = profile.qualification.australian_study_requirement
+    regional_study = profile.qualification.regional_study
+    if regional_study is False:
+        return _awarded(
+            "REGIONAL_STUDY",
+            0,
+            "The applicant did not meet the regional study qualification.",
+            (),
+            source_url,
+        )
+    if australian_study_requirement is False:
+        return _awarded(
+            "REGIONAL_STUDY",
+            0,
+            "The Australian study requirement was not met, so regional study points do not apply.",
+            (),
+            source_url,
+        )
+    if australian_study_requirement is None or regional_study is None:
+        return _unknown(
+            "REGIONAL_STUDY",
+            "Confirm the Australian study requirement and the regional campus/residence conditions.",
+            source_url,
+        )
     return _boolean_category(
         "REGIONAL_STUDY",
-        profile.qualification.regional_study,
+        regional_study,
         5,
-        "6D101",
+        "6D71" if is_reform else "6D101",
         source_url,
     )
 

@@ -244,6 +244,32 @@ def calculate_english_points(
             rules_version=rules_version,
             source_url=ENGLISH_TEST_INFO_URL,
         )
+    uses_oet_grades = result.test_type is EnglishTestType.OET and not test_is_new
+    if uses_oet_grades != all(
+        isinstance(score, str) and score.upper() in {"A", "B", "C", "D", "E"}
+        for score in components
+    ):
+        return _unknown_english_scores(
+            "Use letter grades for OET tests before 7 August 2025 and numeric scores otherwise.",
+            rules_version,
+        )
+    if not uses_oet_grades:
+        maximum_scores = {
+            EnglishTestType.CAMBRIDGE: 210,
+            EnglishTestType.CELPIP: 12,
+            EnglishTestType.IELTS: 9,
+            EnglishTestType.LANGUAGECERT: 100,
+            EnglishTestType.MET: 80,
+            EnglishTestType.OET: 500,
+            EnglishTestType.PTE: 90,
+            EnglishTestType.TOEFL: 30,
+        }
+        maximum_score = maximum_scores[result.test_type]
+        if any(score > maximum_score for score in parsed_scores if score is not None):
+            return _unknown_english_scores(
+                f"One or more component scores exceed the maximum for {result.test_type.value.upper()}.",
+                rules_version,
+            )
 
     thresholds_by_level = _SCORE_THRESHOLDS[test_is_new][result.test_type]
     achieved = EnglishProficiency.UNKNOWN
@@ -337,6 +363,20 @@ def _no_english_points(reason: str, rules_version: str) -> EnglishPointsResult:
         status="NOT_AWARDED",
         points=0,
         explanation=reason,
+        rules_version=rules_version,
+        source_url=ENGLISH_TEST_INFO_URL,
+    )
+
+
+def _unknown_english_scores(
+    explanation: str,
+    rules_version: str,
+) -> EnglishPointsResult:
+    return EnglishPointsResult(
+        category="ENGLISH",
+        status="UNKNOWN",
+        points=None,
+        explanation=explanation,
         rules_version=rules_version,
         source_url=ENGLISH_TEST_INFO_URL,
     )

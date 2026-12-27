@@ -1,7 +1,7 @@
 """Guided chat parsing for applicant profile collection."""
 
 import re
-from datetime import date, datetime
+from datetime import datetime
 
 from ..models.applicant import EnglishTestType
 
@@ -18,7 +18,6 @@ def parse_chat_answer(field: str, text: str) -> tuple[object | None, str | None]
             return "applicant", None
         if field in (
             "age",
-            "overall_score",
             "overseas_years",
             "australian_years",
             "occupation_code",
@@ -29,7 +28,6 @@ def parse_chat_answer(field: str, text: str) -> tuple[object | None, str | None]
             "partner_status",
             "education_level",
             "test_type",
-            "proficiency",
         ):
             return "unknown", None
 
@@ -97,6 +95,8 @@ def parse_chat_answer(field: str, text: str) -> tuple[object | None, str | None]
             flags=re.IGNORECASE,
         ):
             token = score.upper()
+            if label.lower() == "overall" and token in {"A", "B", "C", "D", "E"}:
+                return None, "Please enter a numeric overall score, if the test reports one."
             scores[label.lower()] = (
                 token if token in {"A", "B", "C", "D", "E"} else float(token)
             )
@@ -156,26 +156,6 @@ def parse_chat_answer(field: str, text: str) -> tuple[object | None, str | None]
             cambridge_match.group(1).lower() == "yes" if cambridge_match else None
         )
         return scores, None
-
-    if field == "proficiency":
-        if "superior" in words:
-            return "superior", None
-        if "proficient" in words:
-            return "proficient", None
-        if "competent" in words:
-            return "competent", None
-        return None, "You can say superior, proficient, competent, or skip if you are unsure."
-
-    if field == "overall_score":
-        if lowered in ("none", "no test", "not taken"):
-            return None, None
-        try:
-            score = float(value)
-        except ValueError:
-            return None, "Please enter the overall English score as a number."
-        if not 0 <= score <= 10:
-            return None, "Please enter an overall score between 0 and 10."
-        return score, None
 
     if field in ("overseas_years", "australian_years"):
         if lowered in ("none", "nil", "no", "0"):

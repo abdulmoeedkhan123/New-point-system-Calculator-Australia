@@ -113,7 +113,9 @@ Responsibilities:
 
 ## 4. Rule Categories
 
-The initial engine should support the following rule categories.
+The assessment engine currently returns a category-by-category result for the
+following Schedule 6D categories. Subclass-specific and date-effective rules
+determine which categories apply.
 
 | Category | Description |
 |---|---|
@@ -130,9 +132,30 @@ The initial engine should support the following rule categories.
 | PARTNER | Partner-related points |
 | NOMINATION | Applicable nomination-related points |
 
-The list may expand when new requirements are approved.
-
 Each category must have its own evaluation logic where necessary.
+
+### 4.1 Supported rule sets and English evidence
+
+- Current Schedule 6D rules are covered from 16 December 2026 through
+  30 June 2027 ([Migration Regulations 1994, compilation C296](https://www.legislation.gov.au/F1996B03551/2026-12-16/2026-12-16/text/original/epub/OEBPS/document_3/document_3.html)).
+- The Points Test Reform Regulations 2026 apply to visa applications made on
+  or after 1 July 2027 ([F2026L01742](https://www.legislation.gov.au/F2026L01742/asmade/2026-12-15/text/original/epub/OEBPS/document_1/document_1.html)).
+- Unknown applicable information makes the assessment incomplete. The known
+  subtotal must not be presented as a total.
+- English proficiency is inferred from the four listening, reading, writing
+  and speaking scores. The applicant's overall test score is recorded for
+  reference but does not determine the points band.
+- English score thresholds vary by test and by whether the test was taken
+  before or on/after 7 August 2025. The calculator also checks test date,
+  secure test-centre status, TOEFL registration and the historical Cambridge
+  paper-test requirement.
+- The English threshold table is based on Home Affairs' [competent](https://immi.homeaffairs.gov.au/help-support/meeting-our-requirements/english-language/competent-english),
+  [proficient](https://immi.homeaffairs.gov.au/help-support/meeting-our-requirements/english-language/proficient-english)
+  and [superior](https://immi.homeaffairs.gov.au/help-support/meeting-our-requirements/english-language/superior-english)
+  English pages. Test validity can depend on the visa subclass; users should
+  check the applicable visa evidence requirements.
+- Applicant-entered evidence and occupation/qualification claims are not
+  independently verified by this application.
 
 ---
 

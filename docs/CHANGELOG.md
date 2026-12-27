@@ -30,23 +30,29 @@ Changes currently being planned or developed.
 - Added verified Schedule 6D English points for Superior, Proficient and Competent proficiency levels.
 - Added a guided profile assistant chat alongside the applicant profile form.
 - Improved profile chat handling for common qualification wording, unknown answers, and follow-up questions.
+- Added a full category-level assessment for current Schedule 6D rules and the scheduled 1 July 2027 reform.
+- Added test-specific English proficiency calculation from overall and four component scores, including test-date and test-centre checks.
+- Added detailed form inputs for employment, qualifications, partner circumstances, regional study, and subclass nomination.
+- Updated guided chat to collect the English test name and an overall/module score set in a single friendly prompt.
+- Added focused tests for complete/incomplete points totals, current/reformed scoring, English component thresholds, and score parsing.
 
 ### Changed
-- No implementation entries recorded yet.
+- Replaced age/English-only result displays with subclass-specific category breakdowns and an explicitly labelled known subtotal for incomplete profiles.
+- Updated user-facing guidance to distinguish points estimates from visa eligibility and invitation predictions.
 
 ### Fixed
-- No implementation entries recorded yet.
+- Fixed reformed regional-study scoring to use the applicable Schedule 6D category.
 
 ### Data and Migration Rules
 - Added the verified current age points bands and scheduled 1 July 2027 age table.
-- Added the verified English points bands of 20 for Superior and 10 for Proficient.
+- Added the verified current English points bands of 20 for Superior and 10 for Proficient, and scheduled reformed bands of 40 and 20.
 
 ### Documentation
 - Initial documentation blueprint established.
 
 ### Tests
-- Full pytest suite passes: 43 tests passed.
-- Streamlit health endpoint returns `ok`.
+- Full pytest suite passes: 88 tests.
+- Streamlit AppTest renders the expanded form without exceptions.
 
 ---
 

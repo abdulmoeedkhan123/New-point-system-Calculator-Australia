@@ -1,6 +1,7 @@
 """Guided chat parsing for applicant profile collection."""
 
 import re
+from datetime import date, datetime
 
 from ..models.applicant import EnglishTestType
 
@@ -21,6 +22,7 @@ def parse_chat_answer(field: str, text: str) -> tuple[object | None, str | None]
             "overseas_years",
             "australian_years",
             "occupation_code",
+            "english_scores",
         ):
             return None, None
         if field in (
@@ -85,6 +87,76 @@ def parse_chat_answer(field: str, text: str) -> tuple[object | None, str | None]
             return EnglishTestType.OET.value, None
         return None, "Please enter IELTS, PTE, TOEFL, Cambridge, or OET."
 
+    if field == "english_scores":
+        labels = ("overall", "listening", "reading", "writing", "speaking")
+        scores: dict[str, float | str | None] = {label: None for label in labels}
+        for label, score in re.findall(
+            r"\b(overall|listening|reading|writing|speaking)\b\s*[:=]?\s*"
+            r"(\d+(?:\.\d+)?|[A-E])\b",
+            value,
+            flags=re.IGNORECASE,
+        ):
+            token = score.upper()
+            scores[label.lower()] = (
+                token if token in {"A", "B", "C", "D", "E"} else float(token)
+            )
+
+        if not any(scores.values()):
+            numeric_tokens = re.findall(r"\b\d+(?:\.\d+)?\b", value)
+            if len(numeric_tokens) == 5:
+                scores = dict(
+                    zip(labels, (float(token) for token in numeric_tokens), strict=True)
+                )
+        if not any(scores.values()):
+            return None, (
+                "Please include the overall score and module scores with labels, "
+                "or say skip if you do not have them."
+            )
+
+        date_match = re.search(
+            r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})\b",
+            value,
+        )
+        test_date = None
+        if date_match:
+            date_text = date_match.group(0)
+            for date_format in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+                try:
+                    test_date = datetime.strptime(date_text, date_format).date()
+                    break
+                except ValueError:
+                    continue
+            if test_date is None:
+                return None, "Please enter the test date as YYYY-MM-DD or DD/MM/YYYY."
+
+        lowered_value = value.lower()
+        if any(phrase in lowered_value for phrase in ("test centre no", "test center no", "at home", "online")):
+            at_test_center = False
+        elif any(phrase in lowered_value for phrase in ("test centre yes", "test center yes", "in person", "at a test centre", "at a test center")):
+            at_test_center = True
+        else:
+            at_test_center = None
+
+        toefl_match = re.search(
+            r"\btoefl(?: for australia)?\s*[:=]?\s*(yes|no)\b",
+            value,
+            flags=re.IGNORECASE,
+        )
+        cambridge_match = re.search(
+            r"\bcambridge(?: paper-based)?\s*[:=]?\s*(yes|no)\b",
+            value,
+            flags=re.IGNORECASE,
+        )
+        scores["test_date"] = test_date
+        scores["at_test_center"] = at_test_center
+        scores["toefl_for_australia"] = (
+            toefl_match.group(1).lower() == "yes" if toefl_match else None
+        )
+        scores["cambridge_paper_based"] = (
+            cambridge_match.group(1).lower() == "yes" if cambridge_match else None
+        )
+        return scores, None
+
     if field == "proficiency":
         if "superior" in words:
             return "superior", None
@@ -137,16 +209,16 @@ def get_chat_help_response(message: str, current_field: str) -> str | None:
     if any(phrase in lowered for phrase in ("what can you do", "what can you help", "help me")):
         return (
             "I can help you build an applicant profile, explain the questions, "
-            "and show the age and English points categories this calculator "
-            "currently supports. I can't determine full visa eligibility or "
+            "and show a category-by-category GSM points estimate. I can't "
+            "determine full visa eligibility or "
             "provide migration advice. This is not legal advice."
         )
 
     if any(phrase in lowered for phrase in ("what points", "my points", "how many points", "score")):
         return (
-            "At the moment, the calculator assesses age and English points only. "
-            "It does not calculate a complete GSM score, so I won't present a "
-            "partial result as your total."
+            "The calculator gives a category-by-category GSM points assessment. "
+            "Unknown answers remain incomplete instead of being treated as zero; "
+            "it does not determine visa eligibility or predict invitations."
         )
 
     if any(phrase in lowered for phrase in ("visa", "eligible", "eligibility", "migration advice")):
@@ -162,12 +234,11 @@ def get_chat_help_response(message: str, current_field: str) -> str | None:
             "age": "Age can affect points, and the applicable rules assess age at invitation. The application date selects the rule version.",
             "partner_status": "Partner circumstances can affect a future points assessment. This chat records your answer but does not decide partner eligibility.",
             "education_level": "The highest qualification can affect a future points assessment. This records the qualification level only; it does not verify equivalency.",
-            "test_type": "The test name helps describe your English evidence. This chat does not verify test validity or convert test scores into proficiency.",
-            "proficiency": "Superior and proficient English currently have implemented points categories. Competent English receives no points in this category.",
-            "overall_score": "The score helps record your test result, but this version does not map scores to a proficiency level.",
-            "overseas_years": "This records overseas skilled work history for a future employment category; that category is not yet implemented.",
-            "australian_years": "This records Australian skilled work history for a future employment category; that category is not yet implemented.",
-            "occupation_code": "The ANZSCO code helps identify an occupation. It is recorded here but occupation eligibility is not assessed.",
+            "test_type": "The test name determines which official score thresholds are used.",
+            "english_scores": "Each English level requires minimum scores in all four modules. The overall score is recorded for reference; test date and secure test-centre status help confirm whether those results can be used.",
+            "overseas_years": "This records skilled employment outside Australia in the nominated or closely related occupation during the previous 10 years.",
+            "australian_years": "This records skilled employment in Australia in the nominated or closely related occupation during the previous 10 years.",
+            "occupation_code": "The ANZSCO code identifies the nominated occupation for the points assessment; it does not establish occupation eligibility.",
         }
         explanation = explanations.get(current_field)
         if explanation:
@@ -175,8 +246,8 @@ def get_chat_help_response(message: str, current_field: str) -> str | None:
 
     if "?" in message or any(word in lowered for word in ("tell me about", "i want to know")):
         return (
-            "I can explain this profile form and the calculator's current age "
-            "and English features. I don't want to guess at immigration rules; "
+            "I can explain this profile form and the points categories it assesses. "
+            "I don't want to guess at immigration rules; "
             "for personal visa advice, please consult a registered professional."
         )
 

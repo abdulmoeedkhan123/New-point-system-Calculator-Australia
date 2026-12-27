@@ -1,3 +1,5 @@
+from datetime import date
+
 import pytest
 
 from immigration_sim import get_chat_help_response, parse_chat_answer
@@ -14,6 +16,37 @@ from immigration_sim import get_chat_help_response, parse_chat_answer
         ("education_level", "I completed a master's", "honours_or_masters_degree"),
         ("education_level", "postgraduate qualification", "honours_or_masters_degree"),
         ("test_type", "IELTS", "ielts"),
+        (
+            "english_scores",
+            "overall 8, listening 8.5, reading 8, writing 7.5, speaking 8",
+            {
+                "overall": 8.0,
+                "listening": 8.5,
+                "reading": 8.0,
+                "writing": 7.5,
+                "speaking": 8.0,
+                "test_date": None,
+                "at_test_center": None,
+                "toefl_for_australia": None,
+                "cambridge_paper_based": None,
+            },
+        ),
+        (
+            "english_scores",
+            "overall 500, listening A, reading B, writing B, speaking C; "
+            "test date 2026-01-20; secure test centre yes",
+            {
+                "overall": 500.0,
+                "listening": "A",
+                "reading": "B",
+                "writing": "B",
+                "speaking": "C",
+                "test_date": date(2026, 1, 20),
+                "at_test_center": True,
+                "toefl_for_australia": None,
+                "cambridge_paper_based": None,
+            },
+        ),
         ("proficiency", "superior English", "superior"),
         ("overall_score", "8.0", 8.0),
         ("overseas_years", "3.5", 3.5),
@@ -39,6 +72,7 @@ def test_profile_chat_answers_are_parsed(
         ("partner_status", "prefer not to say", "unknown"),
         ("education_level", "not sure", "unknown"),
         ("test_type", "skip", "unknown"),
+        ("english_scores", "skip", None),
         ("proficiency", "not sure", "unknown"),
         ("overall_score", "skip", None),
         ("overseas_years", "not sure", None),
@@ -81,6 +115,7 @@ def test_chat_answers_what_it_can_help_with() -> None:
         ("partner_status", "maybe"),
         ("education_level", "other"),
         ("test_type", "French"),
+        ("english_scores", "overall score is not a number"),
         ("proficiency", "excellent"),
         ("overall_score", "eleven"),
         ("overseas_years", "-1"),

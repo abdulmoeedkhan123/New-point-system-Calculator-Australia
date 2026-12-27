@@ -31,8 +31,12 @@ CHAT_FIELDS = (
     ("partner_status", "Would you like to share the applicant's partner situation?"),
     ("education_level", "What is the applicant's highest qualification? A short description is fine."),
     ("test_type", "Has the applicant taken an English test? If so, which one?"),
-    ("proficiency", "If known, what English proficiency level has been assessed?"),
-    ("overall_score", "If available, what overall English test score should I note?"),
+    (
+        "english_scores",
+        "What was the test's overall score and each module score (listening, reading, writing, speaking)? "
+        "For example: overall 8, listening 8.5, reading 8, writing 7.5, speaking 8. "
+        "If you know them, include the test date and whether it was at a secure test centre.",
+    ),
     ("overseas_years", "About how many years of skilled work experience were outside Australia?"),
     ("australian_years", "About how many years of skilled work experience were in Australia?"),
     ("occupation_code", "If known, what is the applicant's 6-digit ANZSCO occupation code?"),
@@ -50,6 +54,16 @@ def _parse_test_score(value: str) -> float | str | None:
         return None
     if value.upper() in {"A", "B", "C", "D", "E"}:
         return value.upper()
+    try:
+        return float(value)
+    except ValueError:
+        return None
+
+
+def _parse_overall_score(value: str) -> float | None:
+    value = value.strip()
+    if not value:
+        return None
     try:
         return float(value)
     except ValueError:
@@ -411,6 +425,14 @@ def render_dashboard() -> None:
                 else None
             ),
         )
+        overall_score = st.text_input(
+            "Overall test score (if reported)",
+            value=(
+                str(saved_profile.english_test.overall_score)
+                if saved_profile and saved_profile.english_test.overall_score is not None
+                else ""
+            ),
+        )
         test_center = st.selectbox(
             "Taken at a secure test centre",
             options=UNKNOWN_YES_NO,
@@ -547,6 +569,8 @@ def render_dashboard() -> None:
             for name, value in raw_scores.items()
             if value.strip() and _parse_test_score(value) is None
         ]
+        if overall_score.strip() and _parse_overall_score(overall_score) is None:
+            invalid_scores.append("overall")
         profile: ApplicantProfile | None = None
         if invalid_scores:
             st.error(
@@ -597,6 +621,7 @@ def render_dashboard() -> None:
                 english_test=EnglishTestResult(
                     test_type=test_type,
                     test_date=test_date,
+                    overall_score=_parse_overall_score(overall_score),
                     listening_score=_parse_test_score(listening_score),
                     reading_score=_parse_test_score(reading_score),
                     writing_score=_parse_test_score(writing_score),
@@ -747,6 +772,7 @@ def render_dashboard() -> None:
                         education_level = EducationLevel(
                             answers["education_level"] or "unknown"
                         )
+                        english_scores = answers.get("english_scores") or {}
                         profile = ApplicantProfile(
                             applicant_id=str(answers["applicant_id"]),
                             age=answers["age"],
@@ -758,10 +784,19 @@ def render_dashboard() -> None:
                                 test_type=EnglishTestType(
                                     answers["test_type"] or "unknown"
                                 ),
-                                proficiency=EnglishProficiency(
-                                    answers["proficiency"] or "unknown"
+                                overall_score=english_scores.get("overall"),
+                                listening_score=english_scores.get("listening"),
+                                reading_score=english_scores.get("reading"),
+                                writing_score=english_scores.get("writing"),
+                                speaking_score=english_scores.get("speaking"),
+                                test_date=english_scores.get("test_date"),
+                                at_test_center=english_scores.get("at_test_center"),
+                                toefl_for_australia=english_scores.get(
+                                    "toefl_for_australia"
                                 ),
-                                overall_score=answers["overall_score"],
+                                cambridge_paper_based=english_scores.get(
+                                    "cambridge_paper_based"
+                                ),
                             ),
                             employment=EmploymentHistory(
                                 overseas_years=answers["overseas_years"],
@@ -791,6 +826,7 @@ def render_dashboard() -> None:
                                 profile = replace(profile, applicant_id=applicant_id)
 
                             st.session_state["applicant_profiles"][applicant_id] = profile
+                            chat_state["saved_profile_id"] = applicant_id
                             chat_state["messages"].append(
                                 {
                                     "role": "assistant",
@@ -812,7 +848,7 @@ def render_dashboard() -> None:
             if response is None:
                 response = (
                     "I can explain the saved profile and the calculator's current "
-                    "age and English features, but I can't provide personal migration "
+                    "points categories, but I can't provide personal migration "
                     "advice or confirm visa eligibility."
                 )
             chat_state["messages"].append(
@@ -820,10 +856,23 @@ def render_dashboard() -> None:
             )
             st.rerun()
 
+    saved_chat_profile_id = chat_state.get("saved_profile_id")
+    if saved_chat_profile_id:
+        chat_profile = st.session_state["applicant_profiles"].get(saved_chat_profile_id)
+        if chat_profile and (
+            not profile_for_assessment
+            or chat_profile.applicant_id != profile_for_assessment.applicant_id
+        ):
+            _render_points_assessment(
+                chat_profile,
+                subclass,
+                application_date,
+                invitation_date,
+            )
+
     st.warning(
-        "Only the age and English points categories are implemented. This is not a total "
-        "points score or a visa eligibility assessment, and it does not predict "
-        "an invitation or constitute migration advice."
+        "This points estimate is based on the rules selected and information entered. "
+        "It is not a visa eligibility assessment, invitation prediction, or migration advice."
     )
 
 

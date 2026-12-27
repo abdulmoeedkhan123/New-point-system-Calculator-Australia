@@ -1,4 +1,5 @@
 import pytest
+from datetime import date
 
 from immigration_sim import (
     ApplicantProfile,
@@ -31,6 +32,12 @@ def test_valid_applicant_profile_passes_validation() -> None:
             test_type=EnglishTestType.IELTS,
             proficiency=EnglishProficiency.SUPERIOR,
             overall_score=7.5,
+            test_date=date(2026, 1, 1),
+            listening_score=8.0,
+            reading_score=8.0,
+            writing_score=8.0,
+            speaking_score=8.0,
+            at_test_center=True,
         ),
         employment=EmploymentHistory(overseas_years=4, australian_years=2),
         occupation_code="261313",
@@ -51,8 +58,12 @@ def test_missing_profile_fields_are_identified_not_treated_as_negative() -> None
         "partner_status",
         "education_level",
         "english_test.test_type",
-        "english_test.proficiency",
-        "english_test.overall_score",
+        "english_test.test_date",
+        "english_test.listening_score",
+        "english_test.reading_score",
+        "english_test.writing_score",
+        "english_test.speaking_score",
+        "english_test.at_test_center",
         "employment.overseas_years",
         "employment.australian_years",
         "occupation_code",

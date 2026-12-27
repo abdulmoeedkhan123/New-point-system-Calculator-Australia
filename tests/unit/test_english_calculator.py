@@ -12,12 +12,22 @@ from immigration_sim import (
 
 
 def profile(proficiency: EnglishProficiency) -> ApplicantProfile:
+    score = {
+        EnglishProficiency.SUPERIOR: 8.0,
+        EnglishProficiency.PROFICIENT: 7.0,
+        EnglishProficiency.COMPETENT: 6.0,
+        EnglishProficiency.UNKNOWN: 5.0,
+    }[proficiency]
     return ApplicantProfile(
         applicant_id="english-test",
         english_test=EnglishTestResult(
             test_type=EnglishTestType.IELTS,
-            proficiency=proficiency,
-            overall_score=7.0,
+            test_date=date(2026, 1, 1),
+            listening_score=score,
+            reading_score=score,
+            writing_score=score,
+            speaking_score=score,
+            at_test_center=True,
         ),
     )
 
@@ -42,11 +52,12 @@ def test_verified_english_points(
     assert result.rules_version == "MGR1994-C296"
 
 
-def test_missing_english_proficiency_is_unknown() -> None:
+def test_below_competent_component_scores_receive_no_points() -> None:
     result = calculate_english_points(profile(EnglishProficiency.UNKNOWN), date(2026, 12, 27))
 
-    assert result.status == "UNKNOWN"
-    assert result.points is None
+    assert result.status == "NOT_AWARDED"
+    assert result.points == 0
+    assert result.proficiency is EnglishProficiency.UNKNOWN
 
 
 def test_english_before_effective_compilation_is_not_applied() -> None:
@@ -65,6 +76,50 @@ def test_reformed_english_points_use_reformed_rules_version() -> None:
         date(2027, 7, 1),
     )
 
-    assert result.points == 20
+    assert result.points == 40
     assert result.rule_id == "6D21"
     assert result.rules_version == "MGR1994-PTREFORM-2026"
+
+
+def test_english_threshold_requires_each_component_to_meet_the_level() -> None:
+    result = calculate_english_points(
+        ApplicantProfile(
+            applicant_id="mixed-english",
+            english_test=EnglishTestResult(
+                test_type=EnglishTestType.IELTS,
+                test_date=date(2026, 1, 1),
+                listening_score=8,
+                reading_score=8,
+                writing_score=8,
+                speaking_score=7.5,
+                at_test_center=True,
+            ),
+        ),
+        date(2026, 12, 27),
+    )
+
+    assert result.proficiency is EnglishProficiency.PROFICIENT
+    assert result.points == 10
+
+
+def test_english_test_must_be_valid_on_invitation_date() -> None:
+    result = calculate_english_points(
+        ApplicantProfile(
+            applicant_id="expired-english",
+            english_test=EnglishTestResult(
+                test_type=EnglishTestType.IELTS,
+                test_date=date(2023, 1, 1),
+                listening_score=8,
+                reading_score=8,
+                writing_score=8,
+                speaking_score=8,
+                at_test_center=True,
+            ),
+        ),
+        date(2026, 12, 27),
+        invitation_date=date(2026, 12, 27),
+    )
+
+    assert result.status == "NOT_AWARDED"
+    assert result.points == 0
+    assert "three years" in result.explanation

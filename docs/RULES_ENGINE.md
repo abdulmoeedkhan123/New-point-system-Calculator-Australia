@@ -600,6 +600,12 @@ applicant's age at invitation. The date used to select a table is the intended
 visa application date. The dashboard must not present this single category as
 the full points-test result.
 
+The implemented rules snapshot begins on 16 December 2026, the compilation
+date of C296. This is the application's supported coverage boundary, not a
+claim that the underlying age rules first commenced on that date. Earlier
+application dates are reported as unsupported until their applicable rule
+versions are researched and added.
+
 The implementation is in `src/immigration_sim/rules/age_rules.py` and
 `src/immigration_sim/calculator/age_calculator.py`. No other points category is
 active until its source, conditions and applicant inputs are verified.

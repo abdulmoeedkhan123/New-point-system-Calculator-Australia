@@ -76,7 +76,11 @@ def test_repository_rejects_duplicate_rule_id_within_version() -> None:
 
 
 def test_same_rule_id_is_allowed_across_rule_versions() -> None:
-    current = make_rule(rule_id="6D11")
+    current = replace(
+        make_rule(rule_id="6D11"),
+        verification_status=VerificationStatus.VERIFIED,
+        last_reviewed=date(2026, 1, 1),
+    )
     future = replace(
         current,
         rules_version="NEXT",

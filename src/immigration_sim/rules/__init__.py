@@ -16,6 +16,9 @@ from .age_rules import (
     RULES_COVERAGE_START,
     verified_age_rules,
 )
+from .english_rules import (
+    verified_english_rules,
+)
 
 __all__ = [
     "RuleCategory",
@@ -30,4 +33,5 @@ __all__ = [
     "REFORM_SOURCE_URL",
     "RULES_COVERAGE_START",
     "verified_age_rules",
+    "verified_english_rules",
 ]

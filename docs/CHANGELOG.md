@@ -27,6 +27,7 @@ Changes currently being planned or developed.
 - Added unit coverage for applicant profile validation and serialization.
 - Added a verification-gated migration rule repository foundation.
 - Added verified Schedule 6D age points with boundary tests and a dashboard result.
+- Added verified Schedule 6D English points for Superior, Proficient and Competent proficiency levels.
 
 ### Changed
 - No implementation entries recorded yet.
@@ -36,6 +37,7 @@ Changes currently being planned or developed.
 
 ### Data and Migration Rules
 - Added the verified current age points bands and scheduled 1 July 2027 age table.
+- Added the verified English points bands of 20 for Superior and 10 for Proficient.
 
 ### Documentation
 - Initial documentation blueprint established.

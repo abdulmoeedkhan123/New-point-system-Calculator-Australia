@@ -5,6 +5,7 @@ from immigration_sim import (
     ApplicantValidationError,
     EducationLevel,
     EnglishTestResult,
+    EnglishProficiency,
     EnglishTestType,
     EmploymentHistory,
     PartnerStatus,
@@ -28,6 +29,7 @@ def test_valid_applicant_profile_passes_validation() -> None:
         ),
         english_test=EnglishTestResult(
             test_type=EnglishTestType.IELTS,
+            proficiency=EnglishProficiency.SUPERIOR,
             overall_score=7.5,
         ),
         employment=EmploymentHistory(overseas_years=4, australian_years=2),
@@ -49,6 +51,7 @@ def test_missing_profile_fields_are_identified_not_treated_as_negative() -> None
         "partner_status",
         "education_level",
         "english_test.test_type",
+        "english_test.proficiency",
         "english_test.overall_score",
         "occupation_code",
     }

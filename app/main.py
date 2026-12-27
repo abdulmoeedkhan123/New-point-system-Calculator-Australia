@@ -9,6 +9,7 @@ from immigration_sim import (
     ApplicantProfile,
     ApplicantValidationError,
     EducationLevel,
+    EnglishProficiency,
     EnglishTestResult,
     EnglishTestType,
     EmploymentHistory,
@@ -16,6 +17,7 @@ from immigration_sim import (
     PartnerStatus,
     Qualification,
     calculate_age_points,
+    calculate_english_points,
     get_application_status,
 )
 
@@ -74,6 +76,7 @@ def render_dashboard() -> None:
         default_partner_status = saved_profile.partner_status
         default_education_level = saved_profile.education_level
         default_test_type = saved_profile.english_test.test_type
+        default_english_proficiency = saved_profile.english_test.proficiency
         default_english_score = saved_profile.english_test.overall_score
         default_overseas = saved_profile.employment.overseas_years
         default_australian = saved_profile.employment.australian_years
@@ -86,6 +89,7 @@ def render_dashboard() -> None:
         default_partner_status = PartnerStatus.UNKNOWN
         default_education_level = EducationLevel.UNKNOWN
         default_test_type = EnglishTestType.UNKNOWN
+        default_english_proficiency = EnglishProficiency.UNKNOWN
         default_english_score = None
         default_overseas = 0.0
         default_australian = 0.0
@@ -164,6 +168,12 @@ def render_dashboard() -> None:
             options=list(EnglishTestType),
             index=list(EnglishTestType).index(default_test_type),
             format_func=lambda value: value.value.upper(),
+        )
+        english_proficiency = st.selectbox(
+            "Verified English proficiency level",
+            options=list(EnglishProficiency),
+            index=list(EnglishProficiency).index(default_english_proficiency),
+            format_func=lambda value: value.value.title(),
         )
         english_score = st.number_input(
             "English overall score",
@@ -258,6 +268,7 @@ def render_dashboard() -> None:
             ),
             english_test=EnglishTestResult(
                 test_type=test_type,
+                proficiency=english_proficiency,
                 overall_score=float(english_score) if english_score is not None else None,
                 listening_score=(
                     float(listening_score) if listening_score is not None else None
@@ -306,6 +317,18 @@ def render_dashboard() -> None:
                 f"Rule: {age_result.rule_id or 'not applicable'}"
             )
             st.markdown(f"[Official source]({age_result.source_url})")
+            english_result = calculate_english_points(saved_profile, application_date)
+            st.subheader("Verified English points")
+            st.metric(
+                "English points",
+                english_result.points if english_result.points is not None else "Unknown",
+            )
+            st.write(english_result.explanation)
+            st.caption(
+                f"Rules: {english_result.rules_version} | "
+                f"Rule: {english_result.rule_id or 'not applicable'}"
+            )
+            st.markdown(f"[Official source]({english_result.source_url})")
 
     if submitted:
         try:
@@ -322,9 +345,21 @@ def render_dashboard() -> None:
                 f"Rule: {age_result.rule_id or 'not applicable'}"
             )
             st.markdown(f"[Official source]({age_result.source_url})")
+            english_result = calculate_english_points(profile, application_date)
+            st.subheader("Verified English points")
+            st.metric(
+                "English points",
+                english_result.points if english_result.points is not None else "Unknown",
+            )
+            st.write(english_result.explanation)
+            st.caption(
+                f"Rules: {english_result.rules_version} | "
+                f"Rule: {english_result.rule_id or 'not applicable'}"
+            )
+            st.markdown(f"[Official source]({english_result.source_url})")
 
     st.warning(
-        "Only the age points category is implemented. This is not a total "
+        "Only the age and English points categories are implemented. This is not a total "
         "points score or a visa eligibility assessment, and it does not predict "
         "an invitation or constitute migration advice."
     )

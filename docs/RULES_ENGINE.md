@@ -610,6 +610,20 @@ The implementation is in `src/immigration_sim/rules/age_rules.py` and
 `src/immigration_sim/calculator/age_calculator.py`. No other points category is
 active until its source, conditions and applicant inputs are verified.
 
+## Implemented verified category: English
+
+The English category is based on Schedule 6D, Part 6D.2 of the Migration
+Regulations 1994. Superior English awards 20 points and Proficient English
+awards 10 points. Competent English awards no points under this category.
+
+The implementation accepts an applicant-selected proficiency level and does
+not convert test scores into proficiency itself. Test score conversion and
+test validity remain subject to the relevant official score instrument and
+test-date conditions.
+
+The implementation is in `src/immigration_sim/rules/english_rules.py` and
+`src/immigration_sim/calculator/english_calculator.py`.
+
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 24 December 2026 | Initial Rules Engine specification |

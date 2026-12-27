@@ -37,6 +37,15 @@ class EnglishTestType(str, Enum):
     OET = "oet"
 
 
+class EnglishProficiency(str, Enum):
+    """Applicant-selected English proficiency levels for points testing."""
+
+    UNKNOWN = "unknown"
+    COMPETENT = "competent"
+    PROFICIENT = "proficient"
+    SUPERIOR = "superior"
+
+
 class ApplicantValidationError(ValueError):
     """Raised when applicant profile information is structurally invalid."""
 
@@ -46,6 +55,7 @@ class EnglishTestResult:
     """An applicant-entered English test result."""
 
     test_type: EnglishTestType = EnglishTestType.UNKNOWN
+    proficiency: EnglishProficiency = EnglishProficiency.UNKNOWN
     overall_score: float | None = None
     listening_score: float | None = None
     reading_score: float | None = None
@@ -57,6 +67,8 @@ class EnglishTestResult:
         errors: list[str] = []
         if self.test_type is EnglishTestType.UNKNOWN:
             errors.append("english_test.test_type")
+        if self.proficiency is EnglishProficiency.UNKNOWN:
+            errors.append("english_test.proficiency")
         if self.overall_score is None:
             errors.append("english_test.overall_score")
         elif self.overall_score < 0:
@@ -167,5 +179,6 @@ class ApplicantProfile:
         data["education_level"] = self.education_level.value
         data["qualification"]["level"] = self.qualification.level.value
         data["english_test"]["test_type"] = self.english_test.test_type.value
+        data["english_test"]["proficiency"] = self.english_test.proficiency.value
         data["visa_subclasses"] = list(self.visa_subclasses)
         return data

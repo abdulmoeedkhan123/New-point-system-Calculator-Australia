@@ -7,13 +7,19 @@ from .models.applicant import (
     ApplicantValidationError,
     EducationLevel,
     EnglishTestResult,
+    EnglishProficiency,
     EnglishTestType,
     EmploymentHistory,
     PartnerStatus,
     PartnerProfile,
     Qualification,
 )
-from .calculator import AgePointsResult, calculate_age_points
+from .calculator import (
+    AgePointsResult,
+    EnglishPointsResult,
+    calculate_age_points,
+    calculate_english_points,
+)
 from .rules import (
     RuleCategory,
     RuleRecord,
@@ -27,6 +33,7 @@ __all__ = [
     "ApplicantValidationError",
     "EducationLevel",
     "EnglishTestResult",
+    "EnglishProficiency",
     "EnglishTestType",
     "EmploymentHistory",
     "PartnerStatus",
@@ -34,6 +41,8 @@ __all__ = [
     "Qualification",
     "AgePointsResult",
     "calculate_age_points",
+    "EnglishPointsResult",
+    "calculate_english_points",
     "RuleCategory",
     "RuleRecord",
     "RuleRepository",

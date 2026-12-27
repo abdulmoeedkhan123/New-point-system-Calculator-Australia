@@ -194,7 +194,10 @@ def get_chat_help_response(message: str, current_field: str) -> str | None:
             "provide migration advice. This is not legal advice."
         )
 
-    if any(phrase in lowered for phrase in ("what points", "my points", "how many points", "score")):
+    if any(
+        phrase in lowered
+        for phrase in ("what points", "my points", "how many points", "points score")
+    ):
         return (
             "The calculator gives a category-by-category GSM points assessment. "
             "Unknown answers remain incomplete instead of being treated as zero; "

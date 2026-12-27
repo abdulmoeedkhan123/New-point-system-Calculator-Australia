@@ -42,6 +42,7 @@ Changes currently being planned or developed.
 
 ### Fixed
 - Fixed reformed regional-study scoring to use the applicable Schedule 6D category.
+- Fixed the chat from intercepting an English score response as a generic points question.
 
 ### Data and Migration Rules
 - Added the verified current age points bands and scheduled 1 July 2027 age table.
@@ -51,7 +52,7 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
-- Full pytest suite passes: 88 tests.
+- Full pytest suite passes: 90 tests.
 - Streamlit AppTest renders the expanded form without exceptions.
 
 ---

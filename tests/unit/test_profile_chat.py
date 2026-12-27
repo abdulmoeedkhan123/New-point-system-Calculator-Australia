@@ -104,6 +104,15 @@ def test_chat_answers_what_it_can_help_with() -> None:
     assert "not legal advice" in response.lower()
 
 
+def test_english_score_answer_is_not_mistaken_for_a_points_question() -> None:
+    response = get_chat_help_response(
+        "overall score 8, listening 8.5, reading 8, writing 7.5, speaking 8",
+        "english_scores",
+    )
+
+    assert response is None
+
+
 @pytest.mark.parametrize(
     ("field", "text"),
     [

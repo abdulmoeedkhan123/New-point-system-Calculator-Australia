@@ -301,13 +301,14 @@ Development will proceed in controlled phases.
 | Phase | Description |
 |---|---|
 | 0 | Documentation and project foundation |
-| 1 | Applicant profile and points calculator |
-| 2 | Visa pathway comparison and scenarios |
-| 3 | Historical invitation database |
-| 4 | Invitation simulation engine |
-| 5 | Analytics dashboard |
-| 6 | Advanced immigration intelligence |
-| 7 | Future expansion and deployment |
+| 1 | Runnable application foundation |
+| 2 | Applicant profile management |
+| 3 | Migration rules registry and points calculator |
+| 4 | Visa pathway comparison |
+| 5 | Historical invitation data |
+| 6 | Historical analysis dashboard |
+| 7 | Invitation simulation engine |
+| 8 | Reporting, quality and usability |
 
 Each phase must have defined requirements, implementation tasks and acceptance criteria.
 

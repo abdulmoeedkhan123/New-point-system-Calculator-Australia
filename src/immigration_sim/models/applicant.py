@@ -9,7 +9,6 @@ class PartnerStatus(str, Enum):
     """Relationship states relevant to a future points assessment."""
 
     UNKNOWN = "unknown"
-    NONE = "single"
     SINGLE = "single"
     PARTNER_POINTS_ELIGIBLE = "partner_points_eligible"
     PARTNER_NOT_POINTS_ELIGIBLE = "partner_not_points_eligible"
@@ -48,6 +47,10 @@ class EnglishTestResult:
 
     test_type: EnglishTestType = EnglishTestType.UNKNOWN
     overall_score: float | None = None
+    listening_score: float | None = None
+    reading_score: float | None = None
+    writing_score: float | None = None
+    speaking_score: float | None = None
 
     def validate(self) -> list[str]:
         """Return field names that are incomplete or invalid."""
@@ -58,6 +61,14 @@ class EnglishTestResult:
             errors.append("english_test.overall_score")
         elif self.overall_score < 0:
             errors.append("english_test.overall_score")
+        for name, score in (
+            ("listening_score", self.listening_score),
+            ("reading_score", self.reading_score),
+            ("writing_score", self.writing_score),
+            ("speaking_score", self.speaking_score),
+        ):
+            if score is not None and score < 0:
+                errors.append(f"english_test.{name}")
         return errors
 
 
@@ -79,13 +90,34 @@ class EmploymentHistory:
 
 
 @dataclass(frozen=True)
+class PartnerProfile:
+    """Optional partner information relevant to later rules evaluation."""
+
+    status: PartnerStatus = PartnerStatus.UNKNOWN
+    competent_english: bool | None = None
+    skilled: bool | None = None
+
+
+@dataclass(frozen=True)
+class Qualification:
+    """Education information kept separate from any migration point award."""
+
+    level: EducationLevel = EducationLevel.UNKNOWN
+    australian: bool | None = None
+    specialist_education: bool | None = None
+    regional_study: bool | None = None
+
+
+@dataclass(frozen=True)
 class ApplicantProfile:
     """Input data for a future skilled migration points assessment."""
 
     applicant_id: str
     age: int | None = None
     partner_status: PartnerStatus = PartnerStatus.UNKNOWN
+    partner: PartnerProfile = PartnerProfile()
     education_level: EducationLevel = EducationLevel.UNKNOWN
+    qualification: Qualification = Qualification()
     english_test: EnglishTestResult = EnglishTestResult()
     employment: EmploymentHistory = EmploymentHistory()
     occupation_code: str | None = None

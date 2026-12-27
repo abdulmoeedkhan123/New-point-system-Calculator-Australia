@@ -38,7 +38,7 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
-- Initial pytest suite passes: 1 test passed.
+- Initial pytest suite passes: 7 tests passed.
 - Streamlit health endpoint returns `ok`.
 
 ---
@@ -232,12 +232,14 @@ Maintain a release history table.
 | Version | Date | Description | Status |
 |---|---|---|---|
 | 1.0.0 | 24 December 2026 | Initial documentation blueprint | Documentation baseline |
-| 1.1.0 | To be assigned | First runnable application | Planned |
-| 1.2.0 | To be assigned | Applicant profiles | Planned |
+| 1.1.0 | To be assigned | Runnable application foundation | Implemented |
+| 1.2.0 | To be assigned | Applicant profile management | In progress |
 | 1.3.0 | To be assigned | Rules registry and points calculator | Planned |
 | 1.4.0 | To be assigned | Visa pathway comparison | Planned |
-| 1.5.0 | To be assigned | Historical invitation analysis | Planned |
-| 1.6.0 | To be assigned | Simulation engine | Planned |
+| 1.5.0 | To be assigned | Historical invitation data | Planned |
+| 1.6.0 | To be assigned | Historical analysis and dashboards | Planned |
+| 1.7.0 | To be assigned | Hypothetical invitation simulation | Planned |
+| 1.8.0 | To be assigned | Reporting, quality and usability | Planned |
 
 The planned version numbers are indicative, not commitments. Assign actual release versions based on delivered functionality.
 

@@ -10,6 +10,8 @@ from .models.applicant import (
     EnglishTestType,
     EmploymentHistory,
     PartnerStatus,
+    PartnerProfile,
+    Qualification,
 )
 
 __all__ = [
@@ -20,6 +22,8 @@ __all__ = [
     "EnglishTestType",
     "EmploymentHistory",
     "PartnerStatus",
+    "PartnerProfile",
+    "Qualification",
     "get_application_status",
 ]
 

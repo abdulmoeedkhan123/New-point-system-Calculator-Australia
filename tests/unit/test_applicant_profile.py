@@ -8,6 +8,8 @@ from immigration_sim import (
     EnglishTestType,
     EmploymentHistory,
     PartnerStatus,
+    PartnerProfile,
+    Qualification,
 )
 
 
@@ -16,7 +18,14 @@ def test_valid_applicant_profile_passes_validation() -> None:
         applicant_id="example-1",
         age=32,
         partner_status=PartnerStatus.SINGLE,
+        partner=PartnerProfile(status=PartnerStatus.SINGLE),
         education_level=EducationLevel.BACHELOR,
+        qualification=Qualification(
+            level=EducationLevel.BACHELOR,
+            australian=False,
+            specialist_education=False,
+            regional_study=False,
+        ),
         english_test=EnglishTestResult(
             test_type=EnglishTestType.IELTS,
             overall_score=7.5,

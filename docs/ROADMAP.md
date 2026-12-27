@@ -394,11 +394,28 @@ Future features must not compromise the accuracy, traceability or reproducibilit
 
 ## 6. Milestone tracking
 
+### Canonical phase and version sequence
+
+Each development phase is a separate implementation milestone. Release
+versions are assigned only after the milestone acceptance criteria pass.
+
+| Phase | Planned version | Deliverable | Status |
+|---|---|---|---|
+| 0 | 1.0.0 | Documentation and repository preparation | COMPLETED |
+| 1 | 1.1.0 | Runnable application foundation | COMPLETED |
+| 2 | 1.2.0 | Applicant profile management | IN_PROGRESS |
+| 3 | 1.3.0 | Migration rules registry and points calculator | NOT_STARTED |
+| 4 | 1.4.0 | Visa pathway comparison | NOT_STARTED |
+| 5 | 1.5.0 | Historical invitation data | NOT_STARTED |
+| 6 | 1.6.0 | Historical analysis and dashboards | NOT_STARTED |
+| 7 | 1.7.0 | Hypothetical invitation simulation | NOT_STARTED |
+| 8 | 1.8.0 | Reporting, quality and usability | NOT_STARTED |
+
 Use the following table to track project progress.
 
 | Milestone | Description | Status |
 |---|---|---|
-| M0 | Documentation and repository preparation | IN PROGRESS |
+| M0 | Documentation and repository preparation | COMPLETED |
 | M1 | Runnable application foundation | COMPLETED |
 | M2 | Applicant profile management | IN_PROGRESS |
 | M3 | Rules registry and points calculator | NOT_STARTED |

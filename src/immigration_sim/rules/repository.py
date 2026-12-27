@@ -15,13 +15,14 @@ class RuleRepository:
         self._detect_conflicts()
 
     def _detect_conflicts(self) -> None:
-        ids: set[str] = set()
+        ids: set[tuple[str, str]] = set()
         for left in self._rules:
-            if left.rule_id in ids:
+            key = (left.rule_id, left.rules_version)
+            if key in ids:
                 raise RulesValidationError(
                     f"Duplicate migration rule: {left.rule_id}"
                 )
-            ids.add(left.rule_id)
+            ids.add(key)
 
     def get_rules_for(
         self,

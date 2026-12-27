@@ -35,13 +35,13 @@ Changes currently being planned or developed.
 - No implementation entries recorded yet.
 
 ### Data and Migration Rules
-- No verified rule or dataset changes recorded yet.
+- Added the verified current age points bands and scheduled 1 July 2027 age table.
 
 ### Documentation
 - Initial documentation blueprint established.
 
 ### Tests
-- Initial pytest suite passes: 11 tests passed.
+- Full pytest suite passes: 43 tests passed.
 - Streamlit health endpoint returns `ok`.
 
 ---

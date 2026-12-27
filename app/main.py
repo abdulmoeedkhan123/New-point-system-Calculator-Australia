@@ -324,8 +324,9 @@ def render_dashboard() -> None:
             st.markdown(f"[Official source]({age_result.source_url})")
 
     st.warning(
-        "The points calculator and migration-rule engine are not implemented yet. "
-        "No result on this page constitutes migration advice or predicts an outcome."
+        "Only the age points category is implemented. This is not a total "
+        "points score or a visa eligibility assessment, and it does not predict "
+        "an invitation or constitute migration advice."
     )
 
 

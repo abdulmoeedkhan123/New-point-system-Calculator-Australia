@@ -1,4 +1,5 @@
 from datetime import date
+from dataclasses import replace
 
 import pytest
 
@@ -66,10 +67,24 @@ def test_repository_returns_only_effective_verified_rules() -> None:
     assert repository.get_rules_for(date(2025, 6, 1), "DRAFT") == ()
 
 
-def test_repository_rejects_overlapping_rules_in_the_same_category() -> None:
+def test_repository_rejects_duplicate_rule_id_within_version() -> None:
     first = make_rule(rule_id="RULE-AGE-001")
-    second = make_rule(rule_id="RULE-AGE-002")
+    second = replace(first, rule_name="Duplicate rule")
 
-    repository = RuleRepository((first, second))
+    with pytest.raises(RulesValidationError, match="Duplicate migration rule"):
+        RuleRepository((first, second))
 
-    assert len(repository.get_rules_for(date(2026, 6, 1), "DRAFT", verified_only=False)) == 2
+
+def test_same_rule_id_is_allowed_across_rule_versions() -> None:
+    current = make_rule(rule_id="6D11")
+    future = replace(
+        current,
+        rules_version="NEXT",
+        effective_from=date(2027, 1, 1),
+        points_value=35,
+    )
+
+    repository = RuleRepository((current, future))
+
+    assert repository.get_rules_for(date(2026, 6, 1), "DRAFT") == (current,)
+    assert repository.get_rules_for(date(2027, 6, 1), "NEXT") == (future,)

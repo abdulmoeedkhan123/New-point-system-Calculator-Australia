@@ -579,17 +579,30 @@ The Rules Engine is considered ready for MVP use when:
 
 ## 19. Version History
 
-## Implemented verified category
+## Implemented verified category: age
 
-The first implemented category is age, based on Schedule 6D, Part 6D.1 of
-the Migration Regulations 1994, compilation C296 dated 16 December 2026.
+The age category is based on Schedule 6D, Part 6D.1 of the Migration
+Regulations 1994. The active table for visa applications before 1 July 2027
+is from compilation C296, dated 16 December 2026:
 
-Official source:
-https://www.legislation.gov.au/F1996B03551/latest/text
+https://www.legislation.gov.au/F1996B03551/2026-12-16/2026-12-16/text/original/epub/OEBPS/document_3/document_3.html
 
-The rule set is stored in `src/immigration_sim/rules/age_rules.py` and uses
-the rules version `MGR1994-C296`. No additional migration categories are
-verified or active until they are sourced and tested.
+The Migration Amendment (Points Test Reform) Regulations 2026 replaces that
+table for visa applications made on or after 1 July 2027. The instrument's
+Schedule 13, Part 174, clause 17401(3) specifies that application date
+transition:
+
+https://www.legislation.gov.au/F2026L01742/asmade/2026-12-15/text/original/epub/OEBPS/document_1/document_1.html
+
+The implementation selects `MGR1994-C296` before that date and
+`MGR1994-PTREFORM-2026` from that date onward. Both tables evaluate the
+applicant's age at invitation. The date used to select a table is the intended
+visa application date. The dashboard must not present this single category as
+the full points-test result.
+
+The implementation is in `src/immigration_sim/rules/age_rules.py` and
+`src/immigration_sim/calculator/age_calculator.py`. No other points category is
+active until its source, conditions and applicant inputs are verified.
 
 | Version | Date | Change |
 |---|---|---|

@@ -57,10 +57,10 @@ def verified_age_rules() -> tuple[RuleRecord, ...]:
     """Return verified age bands from both date-effective official rule sets."""
     current_rules = _make_rules(
         (
-        ("6D11", "Not less than 18 and under 25", 25, 18, 25),
-        ("6D12", "Not less than 25 and under 33", 30, 25, 33),
-        ("6D13", "Not less than 33 and under 40", 25, 33, 40),
-        ("6D14", "Not less than 40 and under 45", 15, 40, 45),
+            ("6D11", "Not less than 18 and under 25", 25, 18, 25),
+            ("6D12", "Not less than 25 and under 33", 30, 25, 33),
+            ("6D13", "Not less than 33 and under 40", 25, 33, 40),
+            ("6D14", "Not less than 40 and under 45", 15, 40, 45),
         ),
         effective_from=RULES_COVERAGE_START,
         effective_to=date(2027, 6, 30),

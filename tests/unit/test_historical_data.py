@@ -1,4 +1,6 @@
 import csv
+import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -12,8 +14,10 @@ from immigration_sim.historical import (
     ingest_invitation_csv,
     load_source_registry,
     save_source_registry,
+    write_ingestion_report,
     write_processed_csv,
 )
+from immigration_sim.historical.__main__ import main as ingestion_cli_main
 from immigration_sim.rules import VerificationStatus
 
 
@@ -93,6 +97,39 @@ def test_ingestion_preserves_missing_values_provenance_and_raw_source(tmp_path):
     assert processed["verification_status"] == "pending"
 
 
+def test_ingestion_supports_source_specific_column_names(tmp_path):
+    raw_path = tmp_path / "mapped.csv"
+    raw_path.write_text(
+        "Invitation date,visa_subclass\n2025-06-01,189\n",
+        encoding="utf-8",
+    )
+
+    report = ingest_invitation_csv(
+        raw_path,
+        make_registry(),
+        "HOME_AFFAIRS_ROUNDS",
+        column_mapping={"round_date": "Invitation date"},
+    )
+    assert report.records[0].round_date.isoformat() == "2025-06-01"
+    assert report.is_publishable
+
+
+def test_validation_report_persists_provenance_and_quality_counts(tmp_path):
+    raw_path = tmp_path / "rounds.csv"
+    raw_path.write_text(CSV_HEADER + "2025-06-01,189,,,,,\n", encoding="utf-8")
+    report = ingest_invitation_csv(raw_path, make_registry(), "HOME_AFFAIRS_ROUNDS")
+    report_path = write_ingestion_report(report, tmp_path / "report.json")
+    payload = json.loads(report_path.read_text(encoding="utf-8"))
+
+    assert payload["source_id"] == "HOME_AFFAIRS_ROUNDS"
+    assert payload["source_sha256"] == report.source_sha256
+    assert payload["record_count"] == 1
+    assert payload["missing_value_counts"]["minimum_points"] == 1
+    assert payload["publishable"] is True
+    with pytest.raises(FileExistsError):
+        write_ingestion_report(report, report_path)
+
+
 @pytest.mark.parametrize(
     ("row", "message"),
     [
@@ -147,6 +184,9 @@ def test_conflicting_rows_are_reported_and_not_published(tmp_path):
     assert len(report.conflicts) == 1
     assert report.conflicts[0].conflicting_fields == ("invitation_count",)
     assert not report.is_publishable
+    report_path = write_ingestion_report(report, tmp_path / "conflict-report.json")
+    conflict_payload = json.loads(report_path.read_text(encoding="utf-8"))
+    assert conflict_payload["conflicts"][0]["conflicting_fields"] == ["invitation_count"]
     with pytest.raises(HistoricalDataError, match="reviewed"):
         write_processed_csv(report, tmp_path / "conflict-processed.csv")
 
@@ -175,3 +215,33 @@ def test_processed_output_cannot_overwrite_raw_or_an_existing_snapshot(tmp_path)
     processed_path = write_processed_csv(report, tmp_path / "processed.csv")
     with pytest.raises(FileExistsError, match="Refusing to overwrite"):
         write_processed_csv(report, processed_path)
+
+
+def test_ingestion_cli_publishes_csv_and_quality_report(tmp_path, monkeypatch):
+    registry_path = tmp_path / "registry.json"
+    save_source_registry(make_registry(), registry_path)
+    raw_path = tmp_path / "rounds.csv"
+    raw_path.write_text(CSV_HEADER + "2025-06-01,189,,,,,\n", encoding="utf-8")
+    processed_path = tmp_path / "processed" / "rounds.csv"
+    report_path = tmp_path / "processed" / "rounds.report.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "historical",
+            "--source-registry",
+            str(registry_path),
+            "--source-id",
+            "HOME_AFFAIRS_ROUNDS",
+            "--raw-csv",
+            str(raw_path),
+            "--processed-csv",
+            str(processed_path),
+            "--report-json",
+            str(report_path),
+        ],
+    )
+
+    assert ingestion_cli_main() == 0
+    assert processed_path.exists()
+    assert json.loads(report_path.read_text(encoding="utf-8"))["publishable"] is True

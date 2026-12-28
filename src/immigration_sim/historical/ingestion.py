@@ -125,7 +125,7 @@ def ingest_invitation_csv(
                 raise HistoricalDataError(
                     f"CSV row {source_row} contains more values than its header."
                 )
-            if not any(_cell(row, source_columns[field]) for field in headers if field in source_columns.values()):
+            if not any(_cell(row, column) for column in mapped_headers):
                 raise HistoricalDataError(f"CSV row {source_row} is blank.")
 
             round_date = _parse_round_date(
@@ -280,6 +280,45 @@ def write_processed_csv(report: IngestionReport, output_path: str | Path) -> Pat
                 }
             )
     return processed_path
+
+
+def write_ingestion_report(report: IngestionReport, output_path: str | Path) -> Path:
+    """Persist the validation result without discarding conflicted source rows."""
+    report_path = Path(output_path)
+    if report_path.resolve() == Path(report.raw_path).resolve():
+        raise HistoricalDataError("Validation report must not overwrite the raw source.")
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "schema_version": 1,
+        "source_id": report.source.source_id,
+        "source_url": report.source.url,
+        "source_verification_status": report.source.verification_status.value,
+        "raw_path": report.raw_path,
+        "source_sha256": report.source_sha256,
+        "processed_at": report.processed_at.isoformat(),
+        "processing_version": PROCESSING_VERSION,
+        "record_count": len(report.records),
+        "missing_value_counts": dict(report.missing_value_counts),
+        "unmapped_columns": list(report.unmapped_columns),
+        "ignored_columns": list(report.ignored_columns),
+        "duplicate_groups": [list(group) for group in report.duplicate_groups],
+        "conflicts": [
+            {
+                "record_key": [
+                    value.isoformat() if isinstance(value, date) else value
+                    for value in conflict.record_key
+                ],
+                "record_ids": list(conflict.record_ids),
+                "conflicting_fields": list(conflict.conflicting_fields),
+            }
+            for conflict in report.conflicts
+        ],
+        "publishable": report.is_publishable,
+    }
+    with report_path.open("x", encoding="utf-8") as stream:
+        json.dump(payload, stream, indent=2)
+        stream.write("\n")
+    return report_path
 
 
 def _sha256_file(path: Path) -> str:

@@ -4,7 +4,11 @@ import argparse
 import sys
 from pathlib import Path
 
-from .ingestion import ingest_invitation_csv, write_processed_csv
+from .ingestion import (
+    ingest_invitation_csv,
+    write_ingestion_report,
+    write_processed_csv,
+)
 from .models import HistoricalDataError
 from .registry import load_source_registry
 
@@ -21,6 +25,11 @@ def main() -> int:
     parser.add_argument("--source-id", required=True)
     parser.add_argument("--raw-csv", type=Path, required=True)
     parser.add_argument("--processed-csv", type=Path, required=True)
+    parser.add_argument(
+        "--report-json",
+        type=Path,
+        help="Validation report path; defaults to <processed-csv>.report.json.",
+    )
     parser.add_argument(
         "--map-column",
         action="append",
@@ -55,10 +64,17 @@ def main() -> int:
             column_mapping=column_mapping,
             ignored_columns=args.ignore_column,
         )
+        report_path = args.report_json or Path(
+            str(args.processed_csv) + ".report.json"
+        )
+        if report_path.resolve() == args.processed_csv.resolve():
+            parser.error("Validation report and processed CSV paths must differ.")
+        write_ingestion_report(report, report_path)
     except (HistoricalDataError, OSError, UnicodeDecodeError) as error:
         parser.error(str(error))
 
     print(f"Source: {report.source.source_name} — {report.source.title}")
+    print(f"Validation report: {report_path}")
     print(f"Rows parsed: {len(report.records)}")
     print(f"Raw SHA-256: {report.source_sha256}")
     print(f"Missing optional values: {dict(report.missing_value_counts)}")

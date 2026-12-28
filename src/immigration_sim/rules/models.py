@@ -24,7 +24,7 @@ class RuleCategory(str, Enum):
 
 
 class VerificationStatus(str, Enum):
-    """Verification state for migration rules."""
+    """Verification state for rules and source-backed data."""
 
     PENDING = "pending"
     VERIFIED = "verified"

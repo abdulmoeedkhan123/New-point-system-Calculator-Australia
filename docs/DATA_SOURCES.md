@@ -583,7 +583,8 @@ python -m immigration_sim.historical \
   --source-registry data/source_registry.json \
   --source-id HOME_AFFAIRS_INVITATION_ROUNDS \
   --raw-csv data/raw/invitation_rounds/source.csv \
-  --processed-csv data/processed/invitation_rounds/source.csv
+  --processed-csv data/processed/invitation_rounds/source.csv \
+  --report-json data/processed/invitation_rounds/source.report.json
 ```
 
 CSV input uses `round_date` and `visa_subclass` as required columns. Optional
@@ -596,6 +597,10 @@ Missing optional values remain blank/unknown; they are never converted to zero.
 The importer hashes and reads the original file without modifying it, records
 row-level provenance and the source verification state, and refuses to overwrite
 either the raw input or an existing processed snapshot.
+It writes a JSON validation report before attempting publication, including
+missing-value counts, ignored/unmapped columns, duplicates, conflicts, and the
+raw-file hash. If omitted, `--report-json` defaults to
+`<processed-csv>.report.json`; reports are also protected from overwrites.
 
 This is a manual CSV workflow; it does not scrape the Home Affairs website or
 create invitation records when no source file is available.

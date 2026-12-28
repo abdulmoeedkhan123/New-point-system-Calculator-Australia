@@ -4,6 +4,7 @@ from .ingestion import (
     PROCESSING_VERSION,
     audit_records,
     ingest_invitation_csv,
+    write_ingestion_report,
     write_processed_csv,
 )
 from .models import (
@@ -29,5 +30,6 @@ __all__ = [
     "ingest_invitation_csv",
     "load_source_registry",
     "save_source_registry",
+    "write_ingestion_report",
     "write_processed_csv",
 ]

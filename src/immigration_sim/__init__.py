@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """Core package for the Australian Immigration Simulator."""
 
 from importlib.metadata import PackageNotFoundError, version
@@ -75,3 +76,11 @@ def get_application_status() -> dict[str, str]:
         "status": "Initial Development",
         "package_version": package_version,
     }
+=======
+"""Core package for the Australian immigration simulator."""
+
+from .health import health_status
+
+__all__ = ["health_status"]
+
+>>>>>>> 3a282b0 (xz)

@@ -1,5 +1,6 @@
 """Streamlit entry point for the Australian Immigration Simulator."""
 
+<<<<<<< HEAD
 from dataclasses import replace
 from datetime import date
 
@@ -878,3 +879,49 @@ def render_dashboard() -> None:
 
 if __name__ == "__main__":
     render_dashboard()
+=======
+from pathlib import Path
+import sys
+
+import streamlit as st
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SOURCE_ROOT = PROJECT_ROOT / "src"
+if str(SOURCE_ROOT) not in sys.path:
+    sys.path.insert(0, str(SOURCE_ROOT))
+
+from immigration_sim import health_status
+
+
+st.set_page_config(
+    page_title="Australian Immigration Simulator",
+    page_icon=":australia:",
+    layout="wide",
+)
+
+st.title("Australian Immigration Simulator")
+st.write(
+    "Explore Australia skilled migration profiles, points calculations, "
+    "historical invitation information and hypothetical scenarios."
+)
+
+st.warning(
+    "This application is informational only. It does not provide migration "
+    "advice, establish visa eligibility or guarantee an invitation or visa grant."
+)
+
+col1, col2, col3 = st.columns(3)
+with col1:
+    st.subheader("Applicant Profile")
+    st.caption("Create and compare applicant scenarios.")
+with col2:
+    st.subheader("Points Calculator")
+    st.caption("Points calculation will be added in a later implementation phase.")
+with col3:
+    st.subheader("Historical and Simulation Views")
+    st.caption("Official historical data and hypothetical simulations remain separate.")
+
+health = health_status()
+st.caption(f"Service status: {health['status']}")
+
+>>>>>>> 3a282b0 (xz)

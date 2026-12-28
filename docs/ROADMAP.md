@@ -415,10 +415,17 @@ Use the following table to track project progress.
 
 | Milestone | Description | Status |
 |---|---|---|
+<<<<<<< HEAD
 | M0 | Documentation and repository preparation | COMPLETED |
 | M1 | Runnable application foundation | COMPLETED |
 | M2 | Applicant profile management | COMPLETED |
 | M3 | Rules registry and points calculator | IN_PROGRESS |
+=======
+| M0 | Documentation and repository preparation | IN PROGRESS |
+| M1 | Runnable application foundation | IN_PROGRESS |
+| M2 | Applicant profile management | NOT_STARTED |
+| M3 | Rules registry and points calculator | NOT_STARTED |
+>>>>>>> 3a282b0 (xz)
 | M4 | Visa pathway comparison | NOT_STARTED |
 | M5 | Historical invitation data | NOT_STARTED |
 | M6 | Historical analysis dashboard | NOT_STARTED |

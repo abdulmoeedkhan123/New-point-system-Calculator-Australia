@@ -1,0 +1,9 @@
+README.md
+pyproject.toml
+src/australian_immigration_simulator.egg-info/PKG-INFO
+src/australian_immigration_simulator.egg-info/SOURCES.txt
+src/australian_immigration_simulator.egg-info/dependency_links.txt
+src/australian_immigration_simulator.egg-info/requires.txt
+src/australian_immigration_simulator.egg-info/top_level.txt
+src/immigration_sim/__init__.py
+src/immigration_sim/health.py

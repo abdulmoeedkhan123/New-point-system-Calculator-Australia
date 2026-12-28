@@ -20,6 +20,7 @@ The project follows Semantic Versioning where practical:
 Changes currently being planned or developed.
 
 ### Added
+<<<<<<< HEAD
 - Added the initial Python package configuration and runnable Streamlit entry point.
 - Added the first application package status test.
 - Added the applicant profile domain model and Streamlit profile form.
@@ -39,6 +40,12 @@ Changes currently being planned or developed.
 - Added rejection of conflicting active rule conditions with the same category and rules version.
 - Added assessment-level rule traceability validation so every awarded rule ID must exist in the effective central catalog.
 - Added a verified, date-effective central Schedule 6D rule catalog covering age, English, employment, education, study, partner and nomination rule identifiers.
+=======
+- Initial Python package configuration and editable project setup.
+- Streamlit application entry point and landing page.
+- Package-level application health status.
+- Initial pytest health check.
+>>>>>>> 3a282b0 (xz)
 
 ### Changed
 - Replaced age/English-only result displays with subclass-specific category breakdowns and an explicitly labelled known subtotal for incomplete profiles.

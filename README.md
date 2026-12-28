@@ -338,3 +338,34 @@ The project will be considered successful when it can:
 ---
 
 **Project principle: Build an accurate, explainable and reproducible Australian immigration intelligence platform, one independently testable module at a time.**
+
+---
+
+## 15. Local Development
+
+### Requirements
+
+- Python 3.11 or newer
+
+### Setup
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[test]"
+```
+
+### Run the application
+
+```bash
+streamlit run app/main.py
+```
+
+Open the local URL shown by Streamlit.
+
+### Run tests
+
+```bash
+python -m pytest
+```

@@ -6,10 +6,16 @@ from immigration_sim.points import (
     Answer,
     ApplicantProfile,
     EnglishLevel,
+    FuturePartnerEducation,
+    FuturePartnerStatus,
+    FutureStateGroup,
+    OccupationSkillLevel,
     PartnerQualification,
     Qualification,
     VisaSubclass,
+    calculate_future_points,
     calculate_points,
+    compare_points,
     invitation_outlook,
 )
 
@@ -131,3 +137,148 @@ def test_invitation_outlook_never_claims_a_probability():
     )
     outlook = invitation_outlook(assessment)
     assert "no invitation probability" in outlook
+
+
+@pytest.mark.parametrize(
+    ("age", "expected"),
+    [(17, 0), (18, 35), (20, 35), (21, 40), (29, 40), (30, 32),
+     (33, 32), (34, 24), (36, 24), (37, 16), (39, 16), (40, 8),
+     (41, 8), (42, 4), (43, 4), (44, 0), (45, 0)],
+)
+def test_future_age_points_boundaries(age, expected):
+    assessment = calculate_future_points(profile(age_at_invitation=age))
+    assert points_for(assessment, "Age") == expected
+
+
+@pytest.mark.parametrize(
+    ("skill_level", "expected"),
+    [
+        (OccupationSkillLevel.LEVEL_1, 20),
+        (OccupationSkillLevel.LEVEL_2, 10),
+        (OccupationSkillLevel.LEVEL_3_TO_5, 0),
+    ],
+)
+def test_future_employment_requires_twenty_four_months_and_uses_skill_level(
+    skill_level, expected
+):
+    below_threshold = calculate_future_points(
+        profile(
+            future_skilled_months=23,
+            occupation_skill_level=skill_level,
+        )
+    )
+    at_threshold = calculate_future_points(
+        profile(
+            future_skilled_months=24,
+            occupation_skill_level=skill_level,
+        )
+    )
+
+    assert points_for(below_threshold, "Skilled employment") == 0
+    assert points_for(at_threshold, "Skilled employment") == expected
+
+
+def test_future_priority_skills_and_education_are_exclusive():
+    priority_scenario = calculate_future_points(
+        profile(
+            priority_skills=Answer.YES,
+            qualification=Qualification.DOCTORATE,
+        )
+    )
+    assert points_for(priority_scenario, "Education and priority skills") == 50
+    assert sum(
+        line.points
+        for line in priority_scenario.breakdown
+        if line.category in ("Education and priority skills", "Education")
+    ) == 50
+
+
+def test_unknown_future_priority_skills_preserves_known_qualification_fallback():
+    assessment = calculate_future_points(
+        profile(
+            priority_skills=Answer.UNKNOWN,
+            qualification=Qualification.BACHELOR,
+        )
+    )
+    line = next(item for item in assessment.breakdown if item.category == "Education and priority skills")
+
+    assert (line.points, line.maximum_points) == (20, 50)
+    assert line.unresolved
+
+
+def test_unknown_future_education_can_reach_doctorate_points_when_priority_is_no():
+    assessment = calculate_future_points(
+        profile(
+            priority_skills=Answer.NO,
+            qualification=Qualification.UNKNOWN,
+        )
+    )
+    line = next(item for item in assessment.breakdown if item.category == "Education and priority skills")
+
+    assert (line.points, line.maximum_points) == (0, 50)
+    assert line.unresolved
+
+
+def test_future_partner_points_combine_education_and_english():
+    assessment = calculate_future_points(
+        profile(
+            future_partner_status=FuturePartnerStatus.ELIGIBLE_PARTNER,
+            future_partner_education=FuturePartnerEducation.BACHELOR,
+            future_partner_english=EnglishLevel.SUPERIOR,
+        )
+    )
+
+    assert points_for(assessment, "Partner") == 15
+
+
+@pytest.mark.parametrize(
+    ("group", "expected"),
+    [
+        (FutureStateGroup.GROUP_1, 5),
+        (FutureStateGroup.GROUP_5, 25),
+    ],
+)
+def test_future_nomination_groups_are_provisional_scenarios(group, expected):
+    assessment = calculate_future_points(
+        profile(
+            subclass=VisaSubclass.SUBCLASS_190,
+            state_nomination=Answer.YES,
+            future_state_group=group,
+        )
+    )
+    line = next(
+        item for item in assessment.breakdown
+        if item.category == "Subclass nomination or sponsorship"
+    )
+
+    assert line.points == expected
+    assert line.provisional
+
+
+def test_future_regional_study_is_not_available_for_subclass_189():
+    assessment = calculate_future_points(
+        profile(
+            subclass=VisaSubclass.SUBCLASS_189,
+            regional_study=Answer.YES,
+        )
+    )
+    assert points_for(assessment, "Regional study") == 0
+
+
+def test_comparison_preserves_uncertainty_ranges_and_category_change():
+    applicant = profile(
+        english_level=EnglishLevel.UNKNOWN,
+        priority_skills=Answer.UNKNOWN,
+        qualification=Qualification.BACHELOR,
+    )
+    current = calculate_points(applicant)
+    future = calculate_future_points(applicant)
+    rows = compare_points(current, future)
+    english = next(row for row in rows if row.category == "English")
+    education = next(row for row in rows if row.category == "Education and priority skills")
+
+    assert english.current_minimum == 0
+    assert english.current_maximum == 20
+    assert english.future_minimum == 0
+    assert english.future_maximum == 40
+    assert (education.future_minimum, education.future_maximum) == (20, 50)

@@ -364,11 +364,13 @@ streamlit run app/main.py
 
 Open the local URL shown by Streamlit.
 
-The current interface accepts self-reported answers for a skilled migration
-points estimate and shows a category-by-category explanation. Unknown answers
-remain visible as incomplete. The estimate does not validate documents,
-determine full visa eligibility, or predict invitation or permanent-residency
-outcomes.
+The assessment form lets users select the current Schedule 6D, the enacted 2027
+Schedule 6D, or a same-profile comparison. It displays category-level point
+breakdowns and ranges for unknown answers. The 2027 test takes effect on
+1 July 2027; unpublished priority-skills criteria and State/Territory group
+assignments are identified as unresolved scenario inputs. The estimate does
+not validate documents, determine full visa eligibility, or predict invitation
+or permanent-residency outcomes.
 
 ### Run tests
 

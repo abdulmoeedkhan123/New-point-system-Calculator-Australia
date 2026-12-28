@@ -17,7 +17,6 @@ test = [
     "pytest>=8,<9",
 ]
 
-<<<<<<< HEAD
 [tool.setuptools.packages.find]
 where = ["src"]
 

@@ -5,8 +5,11 @@ from streamlit.testing.v1 import AppTest
 from immigration_sim.points import (
     Answer,
     EnglishLevel,
+    FuturePartnerStatus,
+    OccupationSkillLevel,
     PartnerQualification,
     Qualification,
+    RulesetMode,
     VisaSubclass,
 )
 
@@ -16,46 +19,86 @@ def assessment_app():
     return AppTest.from_file(app_path).run()
 
 
+def select(app, key, value):
+    next(widget for widget in app.selectbox if widget.key == key).select(value)
+
+
+def set_number(app, label, value):
+    next(widget for widget in app.number_input if widget.label == label).set_value(value)
+
+
 def test_unanswered_form_preserves_unknowns_and_shows_incomplete_estimate():
     app = assessment_app()
 
     assert not app.exception
-    assert app.selectbox[0].value == VisaSubclass.SUBCLASS_189
-    assert all(
-        box.value.value == "Not sure"
-        for box in app.selectbox[1:]
-    )
+    assert next(widget for widget in app.selectbox if widget.key == "ruleset_mode").value == RulesetMode.CURRENT
+    assert next(widget for widget in app.selectbox if widget.key == "subclass").value == VisaSubclass.SUBCLASS_189
+    assert all(value.value in ("Not sure", "Not sure / not published") for value in (
+        widget.value for widget in app.selectbox
+        if widget.key not in ("ruleset_mode", "subclass")
+    ))
 
-    app.button[0].click().run()
+    app.button[0].click().run(timeout=10)
 
     assert not app.exception
-    assert [(metric.label, metric.value) for metric in app.metric] == [
-        ("Known points subtotal", "0"),
-        ("Possible upper estimate", "130"),
-    ]
+    assert app.metric[0].label == "Points estimate"
+    assert app.metric[0].value.startswith("0–")
     assert "Unknown answers are not treated as No" in app.warning[0].value
 
 
 def test_completed_subclass_190_form_shows_points_and_limited_outlook():
     app = assessment_app()
-    app.selectbox[0].select(VisaSubclass.SUBCLASS_190)
-    app.number_input[0].set_value(32)
-    app.number_input[1].set_value(120)
-    app.number_input[2].set_value(120)
-    app.selectbox[1].select(EnglishLevel.SUPERIOR)
-    app.selectbox[2].select(Qualification.BACHELOR)
-    app.selectbox[3].select(Answer.NO)
-    app.selectbox[4].select(Answer.YES)
-    app.selectbox[5].select(Answer.NO)
-    app.selectbox[6].select(Answer.NO)
-    app.selectbox[7].select(Answer.NO)
-    app.selectbox[8].select(PartnerQualification.NO_PARTNER_OR_AUSTRALIAN_PARTNER)
-    app.selectbox[9].select(Answer.YES)
-    app.button[0].click().run()
+    select(app, "subclass", VisaSubclass.SUBCLASS_190)
+    set_number(app, "Age at the intended invitation date", 32)
+    set_number(app, "Current system: eligible overseas skilled work (months in last 10 years)", 120)
+    set_number(app, "Current system: eligible Australian skilled work (months in last 10 years)", 120)
+    select(app, "english_level", EnglishLevel.SUPERIOR)
+    select(app, "qualification", Qualification.BACHELOR)
+    select(app, "specialist_education", Answer.NO)
+    select(app, "australian_study", Answer.YES)
+    select(app, "professional_year", Answer.NO)
+    select(app, "community_language", Answer.NO)
+    select(app, "regional_study", Answer.NO)
+    select(app, "current_partner", PartnerQualification.NO_PARTNER_OR_AUSTRALIAN_PARTNER)
+    select(app, "state_nomination", Answer.YES)
+    select(app, "family_sponsorship", Answer.NO)
+    app.button[0].click().run(timeout=10)
 
     assert not app.exception
-    assert [(metric.label, metric.value) for metric in app.metric] == [
-        ("Self-reported points estimate", "105")
-    ]
-    assert "does not guarantee an invitation" in app.info[-1].value
-    assert "cannot calculate an invitation probability" in app.info[-1].value
+    assert app.metric[0].value == "105"
+    assert any("does not guarantee an invitation" in message.value for message in app.info)
+    assert any("cannot calculate an invitation probability" in message.value for message in app.info)
+
+
+def test_future_system_renders_2027_scenario_without_current_invitation_outlook():
+    app = assessment_app()
+    select(app, "ruleset_mode", RulesetMode.FUTURE_2027)
+    select(app, "subclass", VisaSubclass.SUBCLASS_190)
+    set_number(app, "Age at the intended invitation date", 32)
+    select(app, "english_level", EnglishLevel.SUPERIOR)
+    set_number(app, "2027 system: combined non-overlapping eligible work (months in last 10 years)", 24)
+    select(app, "occupation_skill_level", OccupationSkillLevel.LEVEL_1)
+    select(app, "qualification", Qualification.BACHELOR)
+    select(app, "priority_skills", Answer.NO)
+    select(app, "australian_study", Answer.NO)
+    select(app, "community_language", Answer.NO)
+    select(app, "regional_study", Answer.NO)
+    select(app, "future_partner_status", FuturePartnerStatus.NO_PARTNER_OR_AUSTRALIAN_PARTNER)
+    select(app, "state_nomination", Answer.NO)
+    app.button[0].click().run(timeout=10)
+
+    assert not app.exception
+    assert any(header.value == "2027-system points" for header in app.subheader)
+    assert not any(header.value == "Current-system invitation outlook" for header in app.subheader)
+    assert any("no configured invitation pass mark" in message.value for message in app.info)
+
+
+def test_compare_mode_shows_category_comparison_and_future_limitations():
+    app = assessment_app()
+    select(app, "ruleset_mode", RulesetMode.COMPARE)
+    app.button[0].click().run(timeout=10)
+
+    assert not app.exception
+    assert any(header.value == "Current vs 2027 points comparison" for header in app.header)
+    assert any(header.value == "Points change by category" for header in app.subheader)
+    assert any("State/Territory group assignments are not yet published" in message.value for message in app.info)

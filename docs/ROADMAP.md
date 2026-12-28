@@ -39,7 +39,11 @@ This roadmap is a plan, not a statement that any implementation phase has been c
 
 ## 3. Current project baseline
 
-The project has an initial repository structure and documentation blueprint.
+The project has a runnable Streamlit foundation, a self-reported current
+Schedule 6D assessment, and a selector for current rules, the enacted 2027
+Schedule 6D, or a same-profile comparison. Unknown inputs remain visible as
+score ranges; the future score is not assigned an invitation threshold or
+probability.
 
 The current known structure is:
 
@@ -61,7 +65,8 @@ Australian-Immigration-Simulator/
     └── fixtures/
 ```
 
-The documentation phase is underway.
+Applicant-profile persistence, a versioned rules registry, historical
+invitation data, and simulation capabilities remain future work.
 
 **Important:** AI assistants must inspect the actual repository before assuming that any Python modules, configuration files, datasets, interfaces or tests already exist.
 
@@ -543,20 +548,16 @@ If a task cannot be completed, explain the blocker instead of pretending it succ
 
 ## 12. Immediate next development objective
 
-Once the documentation blueprint is complete, begin with **Phase 0 and Phase 1**.
+The runnable application, current points assessment, and provisional 2027
+comparison are implemented. The next rules-related work should wait for and
+verify the delegated 2027 priority-skills criteria and State/Territory group
+assignments against their official instruments. Do not guess those details.
 
-The first coding objective should be a minimal runnable Python application, not the complete migration calculator.
-
-The first working version should demonstrate:
-
-- Successful local setup.
-- Successful application launch.
-- A functioning landing page.
-- Working package structure.
-- A basic health check.
-- At least one passing automated test.
-
-Only after this foundation works should applicant models and migration rules be implemented.
+Other roadmap work remains separate: strengthen profile validation and
+privacy, integrate traceable official invitation-round data, and only then
+consider any invitation simulation. Historical invitation data must not be
+presented as an individual probability without a validated representative
+applicant-pool model.
 
 ---
 

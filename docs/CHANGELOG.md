@@ -46,19 +46,26 @@ Changes currently being planned or developed.
 - Explainable Schedule 6D point breakdown with unknown-input handling.
 - Subclass-specific nomination and sponsorship point calculations.
 - Invitation outlook that distinguishes the 65-point minimum from invitation probability.
+- Choice of current Schedule 6D, enacted 2027 Schedule 6D, or same-profile comparison.
+- 2027 point ranges, score deltas, and explicit provisional flags for unpublished criteria.
 - Tests for points boundaries, employment caps, nomination points, and incomplete inputs.
 
 ### Changed
 - Replaced age/English-only result displays with subclass-specific category breakdowns and an explicitly labelled known subtotal for incomplete profiles.
 - Updated user-facing guidance to distinguish points estimates from visa eligibility and invitation predictions.
+- Assessment form gathers current and 2027 inputs together so both systems use the same profile.
 
 ### Fixed
 - Fixed reformed regional-study scoring to use the applicable Schedule 6D category.
 - Fixed the chat from intercepting an English score response as a generic points question.
+- Unknown future priority-skills status now retains known qualification fallback points.
 
 ### Data and Migration Rules
 - Added the verified current age points bands and scheduled 1 July 2027 age table.
 - Added the verified current English points bands of 20 for Superior and 10 for Proficient, and scheduled reformed bands of 40 and 20.
+- Added the enacted 2027 points schedule effective 1 July 2027; the future test is not yet effective and has no pass-mark or invitation-probability calculation.
+- Official instrument: [F2026L01742](https://www.legislation.gov.au/F2026L01742/asmade/text).
+- Priority-skills criteria and State/Territory group assignments remain unpublished and are not guessed.
 
 ### Documentation
 - Initial documentation blueprint established.
@@ -70,6 +77,8 @@ Changes currently being planned or developed.
 - All 34 unit and integration tests pass.
 - Streamlit AppTest verified incomplete inputs and a completed subclass 190 assessment.
 - Streamlit health endpoint verified with HTTP 200.
+- All 64 unit and integration tests pass, including current/future rules, score ranges, and Streamlit mode selection.
+- Python compilation and `git diff --check` pass.
 
 ---
 

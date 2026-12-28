@@ -2,9 +2,11 @@
 # Migration Rules Engine — Australian Immigration Simulator
 
 **Document:** `docs/RULES_ENGINE.md`  
-**Version:** 1.0  
-**Status:** Approved Baseline  
-**Last Updated:** 24 December 2026
+**Version:** 1.1
+
+**Status:** Approved Baseline
+
+**Last Updated:** 28 December 2026
 
 ---
 
@@ -657,6 +659,7 @@ versions and keeps them accessible through `RuleRepository`.
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 24 December 2026 | Initial Rules Engine specification |
+| 1.1 | 28 December 2026 | Documented the enacted 2027 points test and comparison |
 
 ## 15. Initial points assessment implementation
 
@@ -692,5 +695,50 @@ does not guarantee an invitation. No invitation probability or PR outcome is
 calculated because this project does not yet have a validated representative
 applicant-pool model. Subclass 491 is provisional and is not itself permanent
 residency.
+
+## 16. Enacted 2027 points test
+
+The application also implements a scenario calculation for the Migration
+Amendment (Points Test Reform) Regulations 2026, instrument F2026L01742. The
+instrument is enacted, but its Schedule 6D applies only to applications made on
+or after **1 July 2027**. It is not the current test before that date.
+
+- [Enacted instrument, F2026L01742](https://www.legislation.gov.au/F2026L01742/asmade/text)
+- [Department of Home Affairs announcement](https://www.homeaffairs.gov.au/news-subsite/Pages/2026-Dec/new-skilled-visa-points-test-what-you-need-to-know.aspx)
+
+Implemented future schedule:
+
+| Schedule 6D category | 2027 points and conditions |
+|---|---|
+| Age, 6D11–6D17 | 18–20: 35; 21–29: 40; 30–33: 32; 34–36: 24; 37–39: 16; 40–41: 8; 42–43: 4; no age points at 44 |
+| English, 6D21–6D22 | Proficient: 20; superior: 40 |
+| Skilled employment, 6D31–6D32 | At least 24 qualifying months in the prior 10 years; Skill Level 1: 20; Level 2: 10; Levels 3–5: 0. Australian and overseas employment are combined. |
+| Education and priority skills, 6D41–6D46 | One category only: priority skills: 50; doctorate: 50; bachelor: 20; Australian trade/diploma: 10; qualification recognised by the assessing authority as suitable: 10 |
+| Australian study, 6D51 | 5 |
+| Credentialled community language, 6D61 | 5 |
+| Regional study, 6D71 | 5 for subclasses 190 and 491; unavailable for subclass 189 |
+| Partner, 6D81–6D89 | 20 for no partner or an Australian citizen/permanent-resident partner; otherwise the partner's eligible education and English levels determine points, up to 20 |
+| State/Territory group, 6D91–6D105 | For subclasses 190 and 491: Groups 1–5 map to 5, 10, 15, 20 and 25 points |
+
+The future table removes Professional Year and specialist education points.
+The calculator treats future occupation skill level, employment duration,
+priority-skills eligibility, partner details, and nomination/sponsorship as
+self-reported inputs. It preserves unknowns as score ranges. A claimed
+priority-skills outcome and an assumed State/Territory group are visibly marked
+as provisional scenarios rather than confirmed eligibility.
+
+The detailed priority-skills criteria and the State/Territory group assignments
+are delegated to later instruments and were unpublished when this implementation
+was checked. The app must not guess those details. The future regulations set
+no pass mark; the 65-point current minimum and current invitation outlook must
+not be applied to the 2027 score. The app does not estimate future invitation
+chances.
+
+Home Affairs has announced that EOI updates for the new test are expected from
+2 April 2027, with the current test applying to applications lodged by
+30 June 2027 and the new test applying from 1 July 2027. The selector supports
+current-only, 2027-only, and same-profile comparison modes. A comparison shows
+score ranges and category changes; it does not establish visa eligibility or
+predict an invitation.
 
 **End of document.**

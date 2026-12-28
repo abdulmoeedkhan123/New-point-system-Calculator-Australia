@@ -29,6 +29,7 @@ class VerificationStatus(str, Enum):
     PENDING = "pending"
     VERIFIED = "verified"
     UNVERIFIED = "unverified"
+    SUPERSEDED = "superseded"
     EXPIRED = "expired"
     REJECTED = "rejected"
 

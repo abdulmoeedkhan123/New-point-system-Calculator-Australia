@@ -469,6 +469,10 @@ Represents a source used by the application.
 
 Every important migration rule and historical data record must have a source reference.
 
+The initial source registry is persisted in `data/source_registry.json`. Its
+Python model records authority level, retrieval time, verification status, and
+review metadata. Verified entries require a timezone-aware review timestamp.
+
 ---
 
 ## 16. InvitationRound Entity
@@ -520,6 +524,11 @@ Stores information published for a particular occupation or invitation round.
 - Preserve the original published information.
 - Store occupation codes as strings.
 - Maintain source traceability.
+
+The initial CSV ingestion model also records the source row, raw-file SHA-256,
+and processing status. It preserves all imported rows in its report, flags
+duplicate or conflicting records, and refuses to publish a normalized snapshot
+until those issues and any unmapped source columns are reviewed.
 
 ---
 

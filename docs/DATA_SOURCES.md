@@ -384,6 +384,14 @@ Use the following statuses:
 
 A source must not be used as verified authority for a migration rule until it has been reviewed.
 
+### 5.3 Implemented registry
+
+The versioned JSON registry is stored at `data/source_registry.json` and is loaded
+through `immigration_sim.historical.load_source_registry`. The Department of Home
+Affairs [Invitation rounds outcomes](https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect/rounds/invitation-rounds)
+page is registered as pending. No invitation dataset has been collected or
+imported yet, so the registry does not claim any historical results are verified.
+
 ---
 
 ## 6. Data Storage Structure
@@ -567,6 +575,30 @@ Record:
 - Verification status.
 - Any manual corrections.
 - Any assumptions or limitations.
+
+The initial CSV importer is available with:
+
+```bash
+python -m immigration_sim.historical \
+  --source-registry data/source_registry.json \
+  --source-id HOME_AFFAIRS_INVITATION_ROUNDS \
+  --raw-csv data/raw/invitation_rounds/source.csv \
+  --processed-csv data/processed/invitation_rounds/source.csv
+```
+
+CSV input uses `round_date` and `visa_subclass` as required columns. Optional
+columns are `occupation_code`, `occupation_name`, `minimum_points`,
+`invitation_count`, and `tie_breaking_information`. Use repeated
+`--map-column FIELD=HEADER` arguments for source-specific headings and
+`--ignore-column HEADER` only for fields intentionally excluded from normalized
+output. Unmapped columns, duplicates, and conflicting records block publication.
+Missing optional values remain blank/unknown; they are never converted to zero.
+The importer hashes and reads the original file without modifying it, records
+row-level provenance and the source verification state, and refuses to overwrite
+either the raw input or an existing processed snapshot.
+
+This is a manual CSV workflow; it does not scrape the Home Affairs website or
+create invitation records when no source file is available.
 
 ---
 

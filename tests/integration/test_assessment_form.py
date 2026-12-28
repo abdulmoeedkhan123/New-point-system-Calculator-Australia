@@ -6,6 +6,7 @@ from immigration_sim.points import (
     Answer,
     EnglishLevel,
     FuturePartnerStatus,
+    FutureStateGroup,
     OccupationSkillLevel,
     PartnerQualification,
     Qualification,
@@ -102,3 +103,20 @@ def test_compare_mode_shows_category_comparison_and_future_limitations():
     assert any(header.value == "Current vs 2027 points comparison" for header in app.header)
     assert any(header.value == "Points change by category" for header in app.subheader)
     assert any("State/Territory group assignments are not yet published" in message.value for message in app.info)
+
+
+def test_pathway_comparison_recalculates_nomination_points_for_all_subclasses():
+    app = assessment_app()
+    select(app, "ruleset_mode", RulesetMode.COMPARE_PATHWAYS)
+    select(app, "state_nomination", Answer.YES)
+    select(app, "family_sponsorship", Answer.NO)
+    select(app, "future_state_group", FutureStateGroup.GROUP_3)
+    app.button[0].click().run(timeout=10)
+
+    assert not app.exception
+    assert any(header.value == "Visa pathway comparison" for header in app.header)
+    comparison = app.dataframe[0].value
+    assert list(comparison["Subclass"]) == ["189", "190", "491"]
+    assert list(comparison["Current nomination/sponsorship"]) == ["0", "5", "15"]
+    assert list(comparison["2027 nomination/sponsorship"]) == ["0", "15", "15"]
+    assert any("Unknown answers remain possible ranges" in item.value for item in app.markdown)

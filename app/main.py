@@ -1,5 +1,6 @@
 """Streamlit interface for comparing Australian skilled migration points tests."""
 
+from dataclasses import replace
 from datetime import date
 from enum import Enum
 
@@ -8,7 +9,9 @@ import streamlit as st
 from immigration_sim.points import (
     FUTURE_ANNOUNCEMENT_SOURCE,
     FUTURE_RULES_SOURCE,
+    FUTURE_RULES_VERSION,
     RULES_SOURCE,
+    RULES_VERSION,
     Answer,
     ApplicantProfile,
     EnglishLevel,
@@ -140,6 +143,65 @@ def _show_comparison(current: PointsAssessment, future: PointsAssessment) -> Non
     )
 
 
+def _show_pathway_comparison(profile: ApplicantProfile) -> None:
+    st.header("Visa pathway comparison")
+    st.caption(f"Current rules: {RULES_VERSION} · 2027 rules: {FUTURE_RULES_VERSION}")
+    rows = []
+    for subclass in VisaSubclass:
+        pathway_profile = replace(profile, subclass=subclass)
+        current = calculate_points(pathway_profile)
+        future = calculate_future_points(pathway_profile)
+        current_nomination = next(
+            line
+            for line in current.breakdown
+            if "nomination" in line.category.lower()
+            or "sponsorship" in line.category.lower()
+        )
+        future_nomination = next(
+            line
+            for line in future.breakdown
+            if "nomination" in line.category.lower()
+            or "sponsorship" in line.category.lower()
+        )
+        rows.append(
+            {
+                "Subclass": subclass.value,
+                "Current points": _points_range(
+                    current.total_points,
+                    current.maximum_possible_points,
+                ),
+                "Current nomination/sponsorship": _points_range(
+                    current_nomination.points,
+                    current_nomination.maximum_points,
+                ),
+                "2027 points": _points_range(
+                    future.total_points,
+                    future.maximum_possible_points,
+                ),
+                "2027 nomination/sponsorship": _points_range(
+                    future_nomination.points,
+                    future_nomination.maximum_points,
+                ),
+                "2027 change": _signed_points_range(
+                    future.total_points - current.maximum_possible_points,
+                    future.maximum_possible_points - current.total_points,
+                ),
+            }
+        )
+
+    st.write(
+        "Each row uses the same self-reported applicant answers, recalculated for "
+        "that subclass. Unknown answers remain possible ranges."
+    )
+    st.dataframe(rows, hide_index=True, width="stretch")
+    st.info(
+        "Nomination and sponsorship conditions differ by subclass and are not verified. "
+        "The 2027 nomination values are scenarios because State/Territory group "
+        "assignments remain unpublished. Points do not establish visa eligibility or "
+        "guarantee an invitation."
+    )
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Australian Skilled Migration Points",
@@ -149,7 +211,7 @@ def main() -> None:
     st.title("Australian Skilled Migration Points Assessment")
     st.write(
         "Calculate with the current system, explore the enacted 2027 test, or "
-        "compare both using the same applicant information."
+        "compare systems and visa pathways using the same applicant information."
     )
     st.info(
         "This tool provides a self-reported points estimate only. It does not "
@@ -157,8 +219,12 @@ def main() -> None:
     )
 
     with st.form("applicant_assessment"):
-        mode = _enum_selectbox("Points system", RulesetMode, "ruleset_mode")
-        pathway = _enum_selectbox("Visa subclass", VisaSubclass, "subclass")
+        mode = _enum_selectbox("Assessment mode", RulesetMode, "ruleset_mode")
+        if mode == RulesetMode.COMPARE_PATHWAYS:
+            pathway = VisaSubclass.SUBCLASS_189
+            st.caption("All three subclasses will be compared using the same answers.")
+        else:
+            pathway = _enum_selectbox("Visa subclass", VisaSubclass, "subclass")
 
         st.subheader("Age and English")
         left, right = st.columns(2)
@@ -360,6 +426,8 @@ def main() -> None:
             "invitation pass mark or invitation-probability estimate. The priority-skills "
             "requirements and State/Territory groups remain unpublished."
         )
+    elif mode == RulesetMode.COMPARE_PATHWAYS:
+        _show_pathway_comparison(profile)
     else:
         current = calculate_points(profile)
         future = calculate_future_points(profile)

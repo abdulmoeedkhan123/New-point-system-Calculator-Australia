@@ -31,6 +31,7 @@ class RulesetMode(str, Enum):
     CURRENT = "Current system (applications before 1 July 2027)"
     FUTURE_2027 = "2027 system (applications from 1 July 2027)"
     COMPARE = "Compare current and 2027 systems"
+    COMPARE_PATHWAYS = "Compare subclasses 189, 190, and 491"
 
 
 class Answer(str, Enum):

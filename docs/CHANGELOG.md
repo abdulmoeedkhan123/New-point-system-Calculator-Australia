@@ -48,6 +48,7 @@ Changes currently being planned or developed.
 - Invitation outlook that distinguishes the 65-point minimum from invitation probability.
 - Choice of current Schedule 6D, enacted 2027 Schedule 6D, or same-profile comparison.
 - 2027 point ranges, score deltas, and explicit provisional flags for unpublished criteria.
+- Same-profile comparison of subclasses 189, 190, and 491, with nomination/sponsorship points and uncertainty ranges shown separately.
 - Tests for points boundaries, employment caps, nomination points, and incomplete inputs.
 
 ### Changed

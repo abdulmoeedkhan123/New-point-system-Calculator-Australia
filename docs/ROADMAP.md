@@ -410,7 +410,7 @@ versions are assigned only after the milestone acceptance criteria pass.
 | 1 | 1.1.0 | Runnable application foundation | COMPLETED |
 | 2 | 1.2.0 | Applicant profile management | COMPLETED |
 | 3 | 1.3.0 | Migration rules registry and points calculator | IN_PROGRESS |
-| 4 | 1.4.0 | Visa pathway comparison | NOT_STARTED |
+| 4 | 1.4.0 | Visa pathway comparison | COMPLETED |
 | 5 | 1.5.0 | Historical invitation data | NOT_STARTED |
 | 6 | 1.6.0 | Historical analysis and dashboards | NOT_STARTED |
 | 7 | 1.7.0 | Hypothetical invitation simulation | NOT_STARTED |
@@ -424,7 +424,7 @@ Use the following table to track project progress.
 | M1 | Runnable application foundation | COMPLETED |
 | M2 | Applicant profile management | COMPLETED |
 | M3 | Rules registry and points calculator | IN_PROGRESS |
-| M4 | Visa pathway comparison | NOT_STARTED |
+| M4 | Visa pathway comparison | COMPLETED |
 | M5 | Historical invitation data | NOT_STARTED |
 | M6 | Historical analysis dashboard | NOT_STARTED |
 | M7 | Simulation engine | NOT_STARTED |

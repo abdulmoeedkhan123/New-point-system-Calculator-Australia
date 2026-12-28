@@ -47,13 +47,13 @@ A decision marked `ACCEPTED` does not mean that its implementation is complete.
 
 | ID | Decision | Status |
 |---|---|---|
-| ADR-001 | Python as the primary programming language | ACCEPTED |
-| ADR-002 | Modular layered architecture | ACCEPTED |
-| ADR-003 | Streamlit as the initial dashboard framework | ACCEPTED |
+| ADR-001 | Python as the primary programming language | IMPLEMENTED |
+| ADR-002 | Modular layered architecture | IMPLEMENTED |
+| ADR-003 | Streamlit as the initial dashboard framework | IMPLEMENTED |
 | ADR-004 | Central versioned migration rules registry | ACCEPTED |
 | ADR-005 | Preserve raw and processed datasets separately | ACCEPTED |
 | ADR-006 | Separate historical records from simulation records | ACCEPTED |
-| ADR-007 | Use pytest for automated testing | ACCEPTED |
+| ADR-007 | Use pytest for automated testing | IMPLEMENTED |
 | ADR-008 | Use structured applicant data models | ACCEPTED |
 | ADR-009 | Start with local development and simple persistence | ACCEPTED |
 | ADR-010 | Use reproducible simulation configurations | ACCEPTED |

@@ -416,6 +416,7 @@ Use the following table to track project progress.
 | Milestone | Description | Status |
 |---|---|---|
 <<<<<<< HEAD
+<<<<<<< HEAD
 | M0 | Documentation and repository preparation | COMPLETED |
 | M1 | Runnable application foundation | COMPLETED |
 | M2 | Applicant profile management | COMPLETED |
@@ -423,6 +424,10 @@ Use the following table to track project progress.
 =======
 | M0 | Documentation and repository preparation | IN PROGRESS |
 | M1 | Runnable application foundation | IN_PROGRESS |
+=======
+| M0 | Documentation and repository preparation | COMPLETED |
+| M1 | Runnable application foundation | COMPLETED |
+>>>>>>> d568590 (ddd)
 | M2 | Applicant profile management | NOT_STARTED |
 | M3 | Rules registry and points calculator | NOT_STARTED |
 >>>>>>> 3a282b0 (xz)

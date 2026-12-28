@@ -658,4 +658,39 @@ versions and keeps them accessible through `RuleRepository`.
 |---|---|---|
 | 1.0 | 24 December 2026 | Initial Rules Engine specification |
 
+## 15. Initial points assessment implementation
+
+The first user-facing assessment implements an indicative Schedule 6D calculation
+for subclasses 189, 190 and 491. It uses the applicant's self-reported answers;
+it does not validate supporting documents, English test scores or validity,
+qualification recognition, employment evidence, nomination eligibility, or
+complete visa criteria. Unknown answers remain unresolved and are not treated
+as negative answers.
+
+The points schedule was checked against the Migration Regulations 1994,
+Compilation No. 296, in force from 16 December 2026:
+
+- [Official legislation, Volume 3, including Schedule 6D](https://www.legislation.gov.au/F1996B03551/2026-12-16/2026-12-16/text/original/epub/OEBPS/document_3/document_3.html)
+- [Department of Home Affairs points calculator](https://immi.homeaffairs.gov.au/help-support/departmental-forms/online-forms/points-calculator)
+
+Implemented schedule items:
+
+| Schedule 6D items | Implemented scoring |
+|---|---|
+| 6D11–6D14 | Age bands: 25, 30, 25, and 15 points for ages 18–24, 25–32, 33–39, and 40–44 |
+| 6D21–6D22 | Proficient English: 10; superior English: 20 |
+| 6D31–6D51 | Overseas and Australian qualifying employment, including the 20-point combined cap |
+| 6D61 | Qualifying Australian professional year: 5 |
+| 6D71–6D75 | Highest qualifying education category: 10, 15, or 20 |
+| 6D7A1, 6D81, 6D91, 6D101 | Specialist education, Australian study, credentialled community language, and qualifying regional study |
+| 6D111–6D113 | Partner qualification categories: 0, 5, or 10 |
+| 6D121 | Subclass 190 nomination: 5 |
+| 6D131 | Subclass 491 nomination or accepted family sponsorship: 15 |
+
+The application describes the 65-point minimum as a threshold only. Reaching it
+does not guarantee an invitation. No invitation probability or PR outcome is
+calculated because this project does not yet have a validated representative
+applicant-pool model. Subclass 491 is provisional and is not itself permanent
+residency.
+
 **End of document.**

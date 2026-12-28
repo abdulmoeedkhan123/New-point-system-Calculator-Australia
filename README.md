@@ -364,6 +364,12 @@ streamlit run app/main.py
 
 Open the local URL shown by Streamlit.
 
+The current interface accepts self-reported answers for a skilled migration
+points estimate and shows a category-by-category explanation. Unknown answers
+remain visible as incomplete. The estimate does not validate documents,
+determine full visa eligibility, or predict invitation or permanent-residency
+outcomes.
+
 ### Run tests
 
 ```bash

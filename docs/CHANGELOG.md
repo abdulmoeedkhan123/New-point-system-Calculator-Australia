@@ -1,6 +1,5 @@
 # Changelog
 
-## Unreleased
 # Australian Immigration Simulator — Changelog
 
 All notable changes to the Australian Immigration Simulator are documented in this file.
@@ -20,7 +19,6 @@ The project follows Semantic Versioning where practical:
 Changes currently being planned or developed.
 
 ### Added
-<<<<<<< HEAD
 - Added the initial Python package configuration and runnable Streamlit entry point.
 - Added the first application package status test.
 - Added the applicant profile domain model and Streamlit profile form.
@@ -40,12 +38,15 @@ Changes currently being planned or developed.
 - Added rejection of conflicting active rule conditions with the same category and rules version.
 - Added assessment-level rule traceability validation so every awarded rule ID must exist in the effective central catalog.
 - Added a verified, date-effective central Schedule 6D rule catalog covering age, English, employment, education, study, partner and nomination rule identifiers.
-=======
 - Initial Python package configuration and editable project setup.
 - Streamlit application entry point and landing page.
 - Package-level application health status.
 - Initial pytest health check.
->>>>>>> 3a282b0 (xz)
+- Streamlit applicant assessment form for subclasses 189, 190, and 491.
+- Explainable Schedule 6D point breakdown with unknown-input handling.
+- Subclass-specific nomination and sponsorship point calculations.
+- Invitation outlook that distinguishes the 65-point minimum from invitation probability.
+- Tests for points boundaries, employment caps, nomination points, and incomplete inputs.
 
 ### Changed
 - Replaced age/English-only result displays with subclass-specific category breakdowns and an explicitly labelled known subtotal for incomplete profiles.
@@ -63,13 +64,12 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
-<<<<<<< HEAD
 - Full pytest suite passes: 91 tests.
 - Streamlit AppTest renders the expanded form without exceptions.
-=======
 - Initial pytest suite passes: 1 test.
+- All 34 unit and integration tests pass.
+- Streamlit AppTest verified incomplete inputs and a completed subclass 190 assessment.
 - Streamlit health endpoint verified with HTTP 200.
->>>>>>> d568590 (ddd)
 
 ---
 

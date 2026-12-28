@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
@@ -7,12 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "australian-immigration-simulator"
 version = "1.0.0"
 description = "Python-based Australian skilled migration analysis and simulation platform"
-=======
-[project]
-name = "australian-immigration-simulator"
-version = "0.1.0"
-description = "A transparent Australian skilled migration intelligence and simulation platform."
->>>>>>> 3a282b0 (xz)
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -31,10 +24,5 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
-=======
-[tool.pytest.ini_options]
-testpaths = ["tests"]
 python_files = ["test_*.py"]
 pythonpath = ["src"]
-
->>>>>>> 3a282b0 (xz)

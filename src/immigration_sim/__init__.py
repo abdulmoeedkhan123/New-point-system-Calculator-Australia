@@ -1,8 +1,8 @@
-<<<<<<< HEAD
 """Core package for the Australian Immigration Simulator."""
 
 from importlib.metadata import PackageNotFoundError, version
 
+from .health import health_status
 from .models.applicant import (
     ApplicantProfile,
     ApplicantValidationError,
@@ -61,6 +61,7 @@ __all__ = [
     "get_application_status",
     "parse_chat_answer",
     "get_chat_help_response",
+    "health_status",
 ]
 
 
@@ -76,11 +77,3 @@ def get_application_status() -> dict[str, str]:
         "status": "Initial Development",
         "package_version": package_version,
     }
-=======
-"""Core package for the Australian immigration simulator."""
-
-from .health import health_status
-
-__all__ = ["health_status"]
-
->>>>>>> 3a282b0 (xz)

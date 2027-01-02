@@ -1,0 +1,47 @@
+round_date,visa_subclass,occupation_code,occupation_name,minimum_points,invitation_count,tie_breaking_information
+2024-06-13,189,,,,"5292",15/2024
+2024-06-13,189,234111,Agricultural Consultant,,,Not invited
+2024-06-13,491,234111,Agricultural Consultant,65,,Not invited in subclass 189
+2024-06-13,189,234112,Agricultural Scientist,,,Not invited
+2024-06-13,491,234112,Agricultural Scientist,75,,Not invited in subclass 189
+2024-06-13,189,254424,Registered Nurse (Surgical),90,,
+2024-06-13,491,254424,Registered Nurse (Surgical),65,,
+2024-06-13,189,254499,Registered Nurses nec,85,,
+2024-06-13,491,254499,Registered Nurses nec,65,,
+2024-06-13,189,241411,Secondary School Teacher,90,,
+2024-06-13,491,241411,Secondary School Teacher,65,,
+2024-06-13,189,272511,Social Worker,85,,
+2024-06-13,491,272511,Social Worker,75,,
+2024-06-13,189,241599,Special Education Teachers nec,,,Not invited
+2024-06-13,491,241599,Special Education Teachers nec,85,,
+2024-06-13,189,241511,Special Needs Teacher,95,,
+2024-06-13,491,241511,Special Needs Teacher,75,,
+2024-06-13,189,253311,Specialist Physician (General Medicine),90,,
+2024-06-13,491,253311,Specialist Physician (General Medicine),,,Not invited
+2024-06-13,189,253399,Specialist Physicians nec,90,,
+2024-06-13,491,253399,Specialist Physicians nec,,,Not invited
+2024-06-13,189,252611,Speech Pathologist,90,,
+2024-06-13,491,252611,Speech Pathologist,75,,
+2024-06-13,189,242111,University Lecturer,90,,
+2024-06-13,491,242111,University Lecturer,70,,
+2024-06-13,189,234711,Veterinarian,90,,
+2024-06-13,491,234711,Veterinarian,,,Not invited
+2024-06-13,491,,,,0,N/A
+2024-09-05,189,,,,7973,09/2022
+2024-09-05,491,,,,0,N/A
+2024-11-07,189,,,,15000,12/2022
+2024-11-07,491,,,,0,N/A
+2025-08-21,189,,,,6887,08/2025
+2025-08-21,491,,,,150,05/2025
+2025-11-13,189,,,,10000,11/2025
+2025-11-13,491,,,,300,10/2025
+2026-06-04,189,,,,10000,24/04/2026
+2026-06-04,491,,,,0,
+2026-10-15,189,,,,20000,
+2026-10-15,491,,,,0,
+2026-10-15,189,224111,Actuary,85,,03/09/2026
+2026-10-15,189,234111,Agricultural Consultant,80,,03/09/2026
+2026-10-15,189,234112,Agricultural Scientist,80,,04/09/2026
+2026-10-15,189,342315,Electronic Instrument Trades Worker (Special Class),65,,29/08/2026
+2026-10-15,189,251212,Medical Radiation Therapist,75,,27/05/2026
+2026-10-15,189,224512,Valuer,65,,10/10/2026

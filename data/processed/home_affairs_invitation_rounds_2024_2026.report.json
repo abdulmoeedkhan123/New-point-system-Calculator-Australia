@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "source_id": "HOME_AFFAIRS_INVITATION_ROUNDS",
+  "source_url": "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect/rounds/invitation-rounds",
+  "source_verification_status": "pending",
+  "raw_path": "archive/data/extracts/home_affairs_invitation_rounds_2024_2026.csv",
+  "source_sha256": "26c92c7b6e49e149c2170db23da3509916ef7fecada80a2a506cd819ee6bf70a",
+  "processed_at": "2027-01-02T04:39:37.058816+00:00",
+  "processing_version": "1.0.0",
+  "record_count": 46,
+  "missing_value_counts": {
+    "invitation_count": 32,
+    "minimum_points": 20,
+    "occupation_code": 14,
+    "occupation_name": 14,
+    "tie_breaking_information": 21
+  },
+  "unmapped_columns": [],
+  "ignored_columns": [],
+  "duplicate_groups": [],
+  "conflicts": [],
+  "publishable": true
+}

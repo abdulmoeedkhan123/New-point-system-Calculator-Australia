@@ -762,6 +762,44 @@ For every processed record, preserve enough information to identify:
 - Whether it was verified.
 - Which version of the processing logic was used.
 
+### 10.3 2024–2026 invitation analytics snapshot
+
+The repository includes a processed SkillSelect invitation analytics snapshot at:
+
+`data/processed/home_affairs_invitation_rounds_2024_2026.csv`
+
+Its official-page structured transcription and retrieval limitations are archived
+at:
+
+- `archive/data/extracts/home_affairs_invitation_rounds_2024_2026.csv`
+- `archive/data/fetches/2027-01-02-invitation-rounds-2024-2026.json`
+- `data/processed/home_affairs_invitation_rounds_2024_2026.report.json`
+
+The snapshot covers calendar years 2024, 2025, and 2026. It retains round totals,
+subclass, tie-break information, published occupation minimum scores, and
+six-digit ANZSCO enrichment identifiers. Missing source values remain missing.
+ANZSCO identifiers supplement source occupation names and must be reviewed
+against the applicable Australian Bureau of Statistics classification when the
+extract is updated.
+
+The source is currently `PENDING` verification because the environment could
+access indexed official-page results but could not directly archive the
+Home Affairs HTML. The dashboard therefore displays the verification state and
+does not present gaps, totals, or thresholds as future forecasts. Replace the
+transcription with an immutable official download and update verification only
+after a direct source review.
+
+### 10.4 BI calculation rules
+
+- Sum invitation counts only on round-level rows without an occupation code.
+- Keep occupation-specific score rows out of invitation-volume totals.
+- Report minimum, average, median, and maximum historical scores only from
+  published numeric observations.
+- Filter by ANZSCO code or occupation without changing source records.
+- Show applicant-to-history gaps as descriptive arithmetic only.
+- Never infer invitation probability, a future invitation, or visa eligibility
+  from historical outcomes.
+
 ---
 
 ## 11. Data Collection Methods

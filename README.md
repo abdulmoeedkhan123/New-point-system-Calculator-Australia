@@ -378,6 +378,18 @@ assignments are identified as unresolved scenario inputs. The estimate does
 not validate documents, determine full visa eligibility, or predict invitation
 or permanent-residency outcomes.
 
+The multipage Streamlit dashboard also includes an **Invitation Analytics** page
+for published 2024–2026 SkillSelect invitation rounds. It provides federal 189
+and family-sponsored 491 invitation totals, occupation-specific published
+minimum scores, ANZSCO filtering, annual/round trend charts, and an arithmetic
+comparison to the applicant's known subtotal. Historical outcomes are
+descriptive and are not invitation predictions.
+
+Enter the six-digit ANZSCO occupation code near the start of the points form.
+Occupation context matters because Home Affairs varies invitation rounds by
+economic need, occupation ceilings, applications on hand, EOI ranking, and
+policy priorities.
+
 ### Run tests
 
 ```bash

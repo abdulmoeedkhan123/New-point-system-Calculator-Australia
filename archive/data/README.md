@@ -8,6 +8,8 @@ archive note as live rule configuration.
 
 - `raw/`: downloaded official files, preserved without edits.
 - `fetches/`: dated factual retrieval notes when a raw download is unavailable.
+- `extracts/`: structured transcriptions from reviewed source tables. Extracts
+  are not substitutes for raw official downloads and must retain limitations.
 - `rules/`: extracted, reviewable rule snapshots linked to official sources.
 - `index.json`: provenance index for raw archives created by `tools/archive_source.py`.
 

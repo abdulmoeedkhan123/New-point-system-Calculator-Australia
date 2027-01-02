@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "fetch_id": "ABS_ANZSCO_ENRICHMENT_2027_01_02",
+  "fetched_at": "2027-01-02T04:23:47Z",
+  "source": {
+    "authority": "Australian Bureau of Statistics",
+    "title": "ANZSCO Australian and New Zealand Standard Classification of Occupations",
+    "url": "https://www.abs.gov.au/statistics/classifications/anzsco-australian-and-new-zealand-standard-classification-occupations",
+    "retrieval_method": "Official-site indexed classification results; direct DNS/archive fetch was unavailable",
+    "classification_years": [2021, 2022]
+  },
+  "purpose": "Enrich Home Affairs occupation names in historical round extracts with six-digit ANZSCO identifiers.",
+  "reviewed_examples": [
+    "224111 Actuary",
+    "234111 Agricultural Consultant",
+    "234112 Agricultural Scientist",
+    "241511 Special Needs Teacher",
+    "241599 Special Education Teachers nec",
+    "251212 Medical Radiation Therapist",
+    "253311 Specialist Physician (General Medicine)",
+    "253399 Specialist Physicians nec",
+    "254424 Registered Nurse (Surgical)",
+    "254499 Registered Nurses nec",
+    "342315 Electronic Instrument Trades Worker (Special Class)"
+  ],
+  "limitations": [
+    "The Home Affairs round table supplies occupation names; ANZSCO code enrichment must be rechecked when a new ANZSCO edition is adopted.",
+    "This note is not an immutable copy of the ABS classification."
+  ],
+  "verification_status": "pending"
+}

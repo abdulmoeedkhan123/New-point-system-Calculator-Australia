@@ -66,7 +66,7 @@ def test_repository_registry_registers_official_source_as_pending_only():
     assert len(sources) == 1
     assert sources[0].source_id == "HOME_AFFAIRS_INVITATION_ROUNDS"
     assert sources[0].verification_status is VerificationStatus.PENDING
-    assert "No raw invitation dataset" in sources[0].notes
+    assert "direct raw page retrieval was unavailable" in sources[0].notes
 
 
 def test_ingestion_preserves_missing_values_provenance_and_raw_source(tmp_path):
@@ -95,6 +95,22 @@ def test_ingestion_preserves_missing_values_provenance_and_raw_source(tmp_path):
     assert processed["source_sha256"] == report.source_sha256
     assert processed["source_row"] == "2"
     assert processed["verification_status"] == "pending"
+
+
+def test_repository_archive_extract_uses_portable_report_path(monkeypatch, tmp_path):
+    project_root = tmp_path / "project"
+    extract_path = project_root / "archive" / "data" / "extracts" / "rounds.csv"
+    extract_path.parent.mkdir(parents=True)
+    extract_path.write_text(CSV_HEADER + "2025-06-01,189,,,,,\n", encoding="utf-8")
+    monkeypatch.chdir(project_root)
+
+    report = ingest_invitation_csv(
+        extract_path,
+        make_registry(),
+        "HOME_AFFAIRS_ROUNDS",
+    )
+
+    assert report.raw_path == "archive/data/extracts/rounds.csv"
 
 
 def test_ingestion_supports_source_specific_column_names(tmp_path):

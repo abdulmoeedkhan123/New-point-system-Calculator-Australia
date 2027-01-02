@@ -19,6 +19,11 @@ The project follows Semantic Versioning where practical:
 Changes currently being planned or developed.
 
 ### Added
+- Added a multipage Invitation Intelligence dashboard for 2024–2026 published
+  SkillSelect rounds, annual/round invitation charts, occupation-score analytics,
+  ANZSCO filtering, and applicant-to-history score gaps.
+- Added a 46-row provenance-preserving invitation analytics snapshot with a
+  source extraction, quality report, and official-page retrieval note.
 - Added an immutable rule/data archive under `archive/data/` for source retrieval
   notes, extracted rule snapshots, and SHA-256-addressed raw source files.
 - Added `tools/archive_source.py` and the documented central rules update
@@ -57,6 +62,8 @@ Changes currently being planned or developed.
 - Tests for points boundaries, employment caps, nomination points, and incomplete inputs.
 
 ### Changed
+- Added ANZSCO occupation code near the start of the points assessment and
+  retained it in the session profile for occupation-specific analytics.
 - Routed Streamlit point calculations through the centralized, date-effective
   rules engine so UI presentation no longer owns Schedule 6D point values.
 - Replaced age/English-only result displays with subclass-specific category breakdowns and an explicitly labelled known subtotal for incomplete profiles.
@@ -79,6 +86,7 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
+- Central and BI suites pass: 193 tests.
 - Central rules adapter, incomplete-range handling, and archive provenance suite:
   186 tests pass.
 - Full pytest suite passes: 91 tests.

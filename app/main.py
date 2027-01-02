@@ -3,6 +3,7 @@
 from dataclasses import replace
 from datetime import date
 from enum import Enum
+import re
 
 import streamlit as st
 
@@ -234,6 +235,17 @@ def main() -> None:
 
     with st.form("applicant_assessment"):
         mode = _enum_selectbox("Assessment mode", RulesetMode, "ruleset_mode")
+        anzsco_code = st.text_input(
+            "ANZSCO occupation code",
+            key="anzsco_code",
+            max_chars=6,
+            placeholder="e.g. 261313",
+            help=(
+                "Enter the nominated six-digit ANZSCO code. Invitation outcomes, "
+                "occupation ceilings, skills shortages, and selection priorities "
+                "vary by occupation."
+            ),
+        ).strip()
         if mode == RulesetMode.COMPARE_PATHWAYS:
             pathway = VisaSubclass.SUBCLASS_189
             st.caption("All three subclasses will be compared using the same answers.")
@@ -421,8 +433,15 @@ def main() -> None:
         future_partner_education=future_partner_education,
         future_partner_english=future_partner_english,
         future_state_group=future_state_group,
+        anzsco_code=anzsco_code or None,
     )
+    if profile.anzsco_code is not None and re.fullmatch(
+        r"\d{6}", profile.anzsco_code
+    ) is None:
+        st.error("ANZSCO code must contain exactly six digits.")
+        return
     st.session_state["applicant_profiles"]["applicant-1"] = profile
+    st.session_state["last_ruleset_mode"] = mode
 
     st.divider()
     if mode == RulesetMode.CURRENT:

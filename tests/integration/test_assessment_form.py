@@ -120,3 +120,15 @@ def test_pathway_comparison_recalculates_nomination_points_for_all_subclasses():
     assert list(comparison["Current nomination/sponsorship"]) == ["0", "5", "15"]
     assert list(comparison["2027 nomination/sponsorship"]) == ["0", "15", "15"]
     assert any("Unknown answers remain possible ranges" in item.value for item in app.markdown)
+
+
+def test_anzsco_code_is_captured_in_session_profile():
+    app = assessment_app()
+    next(widget for widget in app.text_input if widget.key == "anzsco_code").input(
+        "234111"
+    )
+    app.button[0].click().run(timeout=10)
+
+    assert not app.exception
+    profile = app.session_state["applicant_profiles"]["applicant-1"]
+    assert profile.anzsco_code == "234111"

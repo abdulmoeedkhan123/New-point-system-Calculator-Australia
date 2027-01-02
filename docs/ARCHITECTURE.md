@@ -392,6 +392,16 @@ Responsibilities:
 
 Analytics must clearly distinguish published historical information from hypothetical results.
 
+The implemented `immigration_sim.historical.analytics` module loads processed,
+provenance-preserving invitation records and provides BI aggregates. The
+`app/pages/2_Invitation_Analytics.py` page only renders those aggregates; it does
+not own data extraction or analytical formulas.
+
+ANZSCO occupation code is captured near the beginning of the points form and
+stored with the in-session applicant profile. The analytics page uses it to
+filter published occupation thresholds and compare them to the known points
+subtotal. This comparison is historical context, not an invitation forecast.
+
 ### 5.10 Validation Module
 
 Logical responsibility:

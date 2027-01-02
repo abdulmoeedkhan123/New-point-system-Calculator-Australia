@@ -143,6 +143,7 @@ class ApplicantProfile:
     future_partner_education: FuturePartnerEducation = FuturePartnerEducation.UNKNOWN
     future_partner_english: EnglishLevel = EnglishLevel.UNKNOWN
     future_state_group: FutureStateGroup = FutureStateGroup.UNKNOWN
+    anzsco_code: str | None = None
 
 
 @dataclass(frozen=True)
@@ -418,6 +419,7 @@ def _core_profile(
             proficiency=_english_proficiency(profile.english_level)
         ),
         employment=employment,
+        occupation_code=profile.anzsco_code,
         occupation_skill_level=occupation_skill_level,
         nomination_confirmed=nomination,
         nomination_group=nomination_group,

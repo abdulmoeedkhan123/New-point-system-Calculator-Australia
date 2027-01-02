@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "fetch_id": "HOME_AFFAIRS_INVITATION_ROUNDS_2024_2026_2027_01_02",
+  "fetched_at": "2027-01-02T04:23:47Z",
+  "source": {
+    "authority": "Department of Home Affairs",
+    "title": "SkillSelect previous invitation rounds",
+    "url": "https://immi.homeaffairs.gov.au/visas/working-in-australia/skillselect/rounds/previous-rounds",
+    "retrieval_method": "Official-site indexed results; direct DNS/archive fetch was unavailable",
+    "coverage_years": [2024, 2025, 2026]
+  },
+  "structured_extract": "../extracts/home_affairs_invitation_rounds_2024_2026.csv",
+  "facts": [
+    "Official pages publish round totals, visa subclasses, tie-break information, and selected occupation minimum scores.",
+    "Federal subclass 189 and family-sponsored subclass 491 round results are separate from State and Territory nomination outcomes.",
+    "Invitation volume and occupation-specific minimum scores vary with economic needs, occupation ceilings, applications on hand, and ranking by points.",
+    "The same occupation may have a different published minimum score by visa subclass and round."
+  ],
+  "limitations": [
+    "The structured extract is a transcription of indexed official-page results, not an immutable HTML/PDF download.",
+    "Missing occupation-level records are absent; they are not represented as zero invitations or zero points.",
+    "ANZSCO codes are enrichment identifiers and are not published in every source table.",
+    "Historical invitation outcomes do not predict a future invitation or guarantee a visa grant."
+  ],
+  "verification_status": "pending"
+}

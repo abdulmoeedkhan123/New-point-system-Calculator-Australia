@@ -181,7 +181,7 @@ def ingest_invitation_csv(
 
     duplicate_groups, conflicts = audit_records(records)
     return IngestionReport(
-        raw_path=str(raw_path.resolve()),
+        raw_path=_portable_source_path(raw_path),
         source=source,
         source_sha256=source_sha256,
         processed_at=datetime.now(timezone.utc),
@@ -379,3 +379,11 @@ def _optional_string(value: str | int | None) -> str | None:
 
 def _optional_integer(value: str | int | None) -> int | None:
     return value if isinstance(value, int) else None
+
+
+def _portable_source_path(path: Path) -> str:
+    resolved = path.resolve()
+    try:
+        return resolved.relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return str(resolved)

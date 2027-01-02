@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "fetch_id": "F2026L01742-2027-01-02",
+  "fetched_at": "2027-01-02T03:38:31Z",
+  "source": {
+    "authority": "Federal Register of Legislation",
+    "title": "Migration Amendment (Points Test Reform) Regulations 2026",
+    "instrument_id": "F2026L01742",
+    "publication_date": "2026-12-15",
+    "url": "https://www.legislation.gov.au/F2026L01742/asmade",
+    "retrieval_method": "Official-site indexed result; direct archive fetch was unavailable"
+  },
+  "facts": [
+    "The amended Schedule 6D establishes a replacement points test for subclasses 189, 190 and 491.",
+    "The new test applies to visa applications made from 1 July 2027.",
+    "The Minister may determine priority-skills requirements for specified occupations by legislative instrument.",
+    "The Minister may determine State and Territory membership of Groups 1 to 5 by legislative instrument.",
+    "Subclass 491 group points include 5 points for Group 1 and 20 points for Group 4; the central catalog records the complete 5-to-25 range.",
+    "The highest available partner points cover no partner, an Australian citizen or permanent-resident partner, or an eligible qualifying partner."
+  ],
+  "centralization": {
+    "rules_version": "MGR1994-PTREFORM-2026",
+    "effective_from": "2027-07-01",
+    "catalog": "src/immigration_sim/rules/schedule6d_rules.py",
+    "activation_status": "scheduled"
+  },
+  "limitations": [
+    "This is a factual retrieval note, not an immutable copy of the full official document.",
+    "Priority-skills requirements and State/Territory group assignments delegated to future instruments remain unresolved."
+  ]
+}

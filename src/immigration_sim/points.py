@@ -1,24 +1,43 @@
-"""Self-reported GSM points assessment using Schedule 6D."""
+"""UI-facing adapter for the centralized, versioned points calculator."""
 
 from dataclasses import dataclass
+from datetime import date
 from enum import Enum
 
+from .calculator.points_assessment import (
+    CategoryPoints,
+    calculate_points_assessment,
+)
+from .models.applicant import (
+    ApplicantProfile as CoreApplicantProfile,
+    EducationLevel,
+    EnglishProficiency,
+    EnglishTestResult,
+    EmploymentHistory,
+    PartnerProfile,
+    PartnerStatus,
+    Qualification as CoreQualification,
+)
+from .rules.age_rules import (
+    CURRENT_RULES_VERSION,
+    CURRENT_SOURCE_URL,
+    REFORM_APPLICATION_DATE,
+    REFORM_RULES_VERSION,
+    REFORM_SOURCE_URL,
+)
+from .rules.schedule6d_rules import CURRENT_MINIMUM_POINTS_THRESHOLD
 
-MINIMUM_POINTS_THRESHOLD = 65
-RULES_VERSION = "Migration Regulations 1994, compilation 296 (2026-12-16)"
-RULES_SOURCE = (
-    "https://www.legislation.gov.au/F1996B03551/2026-12-16/"
-    "2026-12-16/text/original/epub/OEBPS/document_3/document_3.html"
-)
-FUTURE_RULES_VERSION = (
-    "Migration Amendment (Points Test Reform) Regulations 2026 "
-    "(F2026L01742), Schedule 6D effective 2027-07-01"
-)
-FUTURE_RULES_SOURCE = "https://www.legislation.gov.au/F2026L01742/asmade/text"
+
+MINIMUM_POINTS_THRESHOLD = CURRENT_MINIMUM_POINTS_THRESHOLD
+RULES_VERSION = CURRENT_RULES_VERSION
+RULES_SOURCE = CURRENT_SOURCE_URL
+FUTURE_RULES_VERSION = REFORM_RULES_VERSION
+FUTURE_RULES_SOURCE = REFORM_SOURCE_URL
 FUTURE_ANNOUNCEMENT_SOURCE = (
     "https://www.homeaffairs.gov.au/news-subsite/Pages/2026-Dec/"
     "new-skilled-visa-points-test-what-you-need-to-know.aspx"
 )
+_CURRENT_APPLICATION_DATE = date(2027, 6, 30)
 
 
 class VisaSubclass(str, Enum):
@@ -58,9 +77,11 @@ class Qualification(str, Enum):
 
 
 class PartnerQualification(str, Enum):
-    NO_PARTNER_OR_AUSTRALIAN_PARTNER = "No partner, or partner is an Australian citizen/permanent resident"
-    SKILLED_PARTNER = "Partner meets skilled-partner requirements (10 points)"
-    COMPETENT_ENGLISH_PARTNER = "Partner has competent English only (5 points)"
+    NO_PARTNER_OR_AUSTRALIAN_PARTNER = (
+        "No partner, or partner is an Australian citizen/permanent resident"
+    )
+    SKILLED_PARTNER = "Partner meets skilled-partner requirements"
+    COMPETENT_ENGLISH_PARTNER = "Partner has competent English only"
     NO_QUALIFYING_PARTNER_POINTS = "No qualifying partner points"
     UNKNOWN = "Not sure"
 
@@ -99,7 +120,7 @@ class FutureStateGroup(str, Enum):
 
 @dataclass(frozen=True)
 class ApplicantProfile:
-    """Applicant details relevant to the Schedule 6D points test."""
+    """Applicant details accepted by the Streamlit assessment form."""
 
     subclass: VisaSubclass
     age_at_invitation: int | None
@@ -126,7 +147,7 @@ class ApplicantProfile:
 
 @dataclass(frozen=True)
 class PointsLine:
-    """One explainable points category."""
+    """Compatibility view of one centrally evaluated points category."""
 
     rule_id: str
     category: str
@@ -139,14 +160,14 @@ class PointsLine:
 
 @dataclass(frozen=True)
 class PointsAssessment:
-    """Points estimate and unresolved information for a profile."""
+    """UI assessment containing known points and centrally derived upper bounds."""
 
     subclass: VisaSubclass
     total_points: int
     maximum_possible_points: int
     breakdown: tuple[PointsLine, ...]
     unresolved_categories: tuple[str, ...]
-    rules_version: str = RULES_VERSION
+    rules_version: str = CURRENT_RULES_VERSION
 
 
 @dataclass(frozen=True)
@@ -162,629 +183,368 @@ class PointsComparisonRow:
     change_maximum: int
 
 
-def _employment_points(months: int, *, australian: bool) -> int:
-    if australian:
-        if months >= 96:
-            return 20
-        if months >= 60:
-            return 15
-        if months >= 36:
-            return 10
-        if months >= 12:
-            return 5
-        return 0
-    if months >= 96:
-        return 15
-    if months >= 60:
-        return 10
-    if months >= 36:
-        return 5
-    return 0
-
-
-def _category(
-    rule_id: str,
-    name: str,
-    points: int,
-    maximum_points: int,
-    explanation: str,
-    unresolved: bool = False,
-    provisional: bool = False,
-) -> PointsLine:
-    return PointsLine(
-        rule_id=rule_id,
-        category=name,
-        points=points,
-        maximum_points=maximum_points,
-        explanation=explanation,
-        unresolved=unresolved,
-        provisional=provisional,
+def _validate_months(profile: ApplicantProfile, *, future: bool) -> None:
+    values = (
+        (("Future", profile.future_skilled_months),)
+        if future
+        else (
+            ("Overseas", profile.overseas_skilled_months),
+            ("Australian", profile.australian_skilled_months),
+        )
     )
-
-
-def calculate_points(profile: ApplicantProfile) -> PointsAssessment:
-    """Calculate an indicative, self-reported Schedule 6D points estimate."""
-    for label, months in (
-        ("Overseas", profile.overseas_skilled_months),
-        ("Australian", profile.australian_skilled_months),
-    ):
+    for label, months in values:
         if months is not None and not 0 <= months <= 120:
             raise ValueError(f"{label} skilled employment months must be between 0 and 120.")
     if profile.age_at_invitation is not None and not 0 <= profile.age_at_invitation <= 120:
         raise ValueError("Age at invitation must be between 0 and 120.")
 
-    lines: list[PointsLine] = []
-    age = profile.age_at_invitation
-    if age is None:
-        lines.append(_category("6D11-6D14", "Age", 0, 30, "Age is unknown.", True))
-    else:
-        age_points = (
-            25 if 18 <= age < 25 else
-            30 if 25 <= age < 33 else
-            25 if 33 <= age < 40 else
-            15 if 40 <= age < 45 else 0
-        )
-        lines.append(
-            _category(
-                "6D11-6D14",
-                "Age",
-                age_points,
-                age_points,
-                f"Age {age} at the intended invitation date.",
-            )
-        )
 
-    english_points = {
-        EnglishLevel.BELOW_COMPETENT: 0,
-        EnglishLevel.COMPETENT: 0,
-        EnglishLevel.PROFICIENT: 10,
-        EnglishLevel.SUPERIOR: 20,
-    }
-    if profile.english_level == EnglishLevel.UNKNOWN:
-        lines.append(_category("6D21-6D22", "English", 0, 20, "English level is unknown.", True))
-    else:
-        points = english_points[profile.english_level]
-        lines.append(
-            _category(
-                "6D21-6D22",
-                "English",
-                points,
-                points,
-                f"Self-reported level: {profile.english_level.value}. "
-                "Test scores, test type, validity, and the separate English requirement "
-                "have not been verified.",
-            )
-        )
+def _answer_value(answer: Answer) -> bool | None:
+    return {
+        Answer.YES: True,
+        Answer.NO: False,
+        Answer.UNKNOWN: None,
+    }[answer]
 
-    overseas = profile.overseas_skilled_months
-    australian = profile.australian_skilled_months
-    known_employment_points = (
-        (_employment_points(overseas, australian=False) if overseas is not None else 0)
-        + (_employment_points(australian, australian=True) if australian is not None else 0)
+
+def _english_proficiency(level: EnglishLevel) -> EnglishProficiency:
+    return {
+        EnglishLevel.BELOW_COMPETENT: EnglishProficiency.BELOW_COMPETENT,
+        EnglishLevel.COMPETENT: EnglishProficiency.COMPETENT,
+        EnglishLevel.PROFICIENT: EnglishProficiency.PROFICIENT,
+        EnglishLevel.SUPERIOR: EnglishProficiency.SUPERIOR,
+        EnglishLevel.UNKNOWN: EnglishProficiency.UNKNOWN,
+    }[level]
+
+
+def _qualification(profile: ApplicantProfile) -> tuple[EducationLevel, CoreQualification]:
+    level = {
+        Qualification.NONE: EducationLevel.NONE,
+        Qualification.TRADE_OR_DIPLOMA: EducationLevel.DIPLOMA,
+        Qualification.BACHELOR: EducationLevel.BACHELOR,
+        Qualification.DOCTORATE: EducationLevel.PHD,
+        Qualification.ASSESSING_AUTHORITY: EducationLevel.NONE,
+        Qualification.UNKNOWN: EducationLevel.UNKNOWN,
+    }[profile.qualification]
+    recognized = (
+        True
+        if profile.qualification in (Qualification.BACHELOR, Qualification.DOCTORATE)
+        else False
+        if profile.qualification
+        in (Qualification.NONE, Qualification.TRADE_OR_DIPLOMA, Qualification.ASSESSING_AUTHORITY)
+        else None
     )
-    employment_unresolved = overseas is None or australian is None
-    employment_max = 20 if employment_unresolved else min(known_employment_points, 20)
-    employment_points = min(known_employment_points, 20)
-    employment_detail = (
-        f"Known qualifying experience contributes {employment_points} points before "
-        "the combined 20-point cap."
+    qualification = CoreQualification(
+        level=level,
+        australian=(
+            True
+            if profile.qualification is Qualification.TRADE_OR_DIPLOMA
+            else None
+        ),
+        recognised_standard=recognized,
+        trade_qualification=(
+            False if profile.qualification is not Qualification.UNKNOWN else None
+        ),
+        assessing_authority_suitable=(
+            True
+            if profile.qualification is Qualification.ASSESSING_AUTHORITY
+            else False
+            if profile.qualification is not Qualification.UNKNOWN
+            else None
+        ),
+        specialist_education=_answer_value(profile.specialist_education),
+        australian_study_requirement=_answer_value(profile.australian_study),
+        professional_year=_answer_value(profile.professional_year),
+        credentialled_community_language=_answer_value(
+            profile.credentialled_community_language
+        ),
+        regional_study=_answer_value(profile.regional_study),
+        priority_skills_met=_answer_value(profile.priority_skills),
     )
-    if employment_unresolved:
-        employment_detail += (
-            " At least one experience period is unknown; provide both to complete this category."
-        )
-    lines.append(
-        _category(
-            "6D31-6D51",
-            "Skilled employment",
-            employment_points,
-            employment_max,
-            employment_detail
-            + " Experience must be in the nominated or a closely related skilled occupation "
-            "during the 10 years before the intended invitation.",
-            employment_unresolved,
-        )
+    return level, qualification
+
+
+def _current_partner(profile: ApplicantProfile) -> tuple[PartnerStatus, PartnerProfile]:
+    category = profile.partner_qualification
+    if category is PartnerQualification.NO_PARTNER_OR_AUSTRALIAN_PARTNER:
+        return PartnerStatus.SINGLE, PartnerProfile(status=PartnerStatus.SINGLE)
+    if category is PartnerQualification.UNKNOWN:
+        return PartnerStatus.UNKNOWN, PartnerProfile()
+    skilled = category is PartnerQualification.SKILLED_PARTNER
+    competent = category in (
+        PartnerQualification.SKILLED_PARTNER,
+        PartnerQualification.COMPETENT_ENGLISH_PARTNER,
+    )
+    status = (
+        PartnerStatus.PARTNER_POINTS_ELIGIBLE
+        if competent
+        else PartnerStatus.PARTNER_NOT_POINTS_ELIGIBLE
+    )
+    return (
+        status,
+        PartnerProfile(
+            status=status,
+            competent_english=competent,
+            skilled=skilled,
+            age=44,
+            same_subclass_applicant=True,
+            australian_citizen_or_pr=False,
+        ),
     )
 
-    qualification_points = {
-        Qualification.NONE: 0,
-        Qualification.TRADE_OR_DIPLOMA: 10,
-        Qualification.BACHELOR: 15,
-        Qualification.DOCTORATE: 20,
-        Qualification.ASSESSING_AUTHORITY: 10,
-    }
-    if profile.qualification == Qualification.UNKNOWN:
-        lines.append(
-            _category("6D71-6D75", "Educational qualification", 0, 20, "Qualification is unknown.", True)
+
+def _future_partner(profile: ApplicantProfile) -> tuple[PartnerStatus, PartnerProfile]:
+    status = profile.future_partner_status
+    if status is FuturePartnerStatus.NO_PARTNER_OR_AUSTRALIAN_PARTNER:
+        return PartnerStatus.SINGLE, PartnerProfile(status=PartnerStatus.SINGLE)
+    if status is FuturePartnerStatus.UNKNOWN:
+        return PartnerStatus.UNKNOWN, PartnerProfile()
+    if status is FuturePartnerStatus.NOT_ELIGIBLE:
+        partner_status = PartnerStatus.PARTNER_NOT_POINTS_ELIGIBLE
+        return (
+            partner_status,
+            PartnerProfile(
+                status=partner_status,
+                same_subclass_applicant=False,
+                australian_citizen_or_pr=False,
+                age=44,
+            ),
         )
+    education = {
+        FuturePartnerEducation.NONE: EducationLevel.NONE,
+        FuturePartnerEducation.BACHELOR: EducationLevel.BACHELOR,
+        FuturePartnerEducation.DOCTORATE: EducationLevel.PHD,
+        FuturePartnerEducation.UNKNOWN: EducationLevel.UNKNOWN,
+    }[profile.future_partner_education]
+    partner_status = PartnerStatus.PARTNER_POINTS_ELIGIBLE
+    return (
+        partner_status,
+        PartnerProfile(
+            status=partner_status,
+            same_subclass_applicant=True,
+            australian_citizen_or_pr=False,
+            age=44,
+            qualification=education,
+            qualification_australian=(
+                True
+                if education in (EducationLevel.BACHELOR, EducationLevel.PHD)
+                else None
+                if education is EducationLevel.UNKNOWN
+                else False
+            ),
+            recognised_standard=(
+                True
+                if education in (EducationLevel.BACHELOR, EducationLevel.PHD)
+                else None
+                if education is EducationLevel.UNKNOWN
+                else False
+            ),
+            english_proficiency=_english_proficiency(
+                profile.future_partner_english
+            ),
+        ),
+    )
+
+
+def _nomination_values(
+    profile: ApplicantProfile,
+) -> tuple[bool | None, bool | None, int | None, int | None]:
+    state = _answer_value(profile.state_nomination)
+    sponsorship = _answer_value(profile.accepted_family_sponsorship)
+    group = (
+        int(profile.future_state_group.value.split()[-1])
+        if profile.future_state_group is not FutureStateGroup.UNKNOWN
+        else None
+    )
+    if profile.subclass is VisaSubclass.SUBCLASS_491:
+        if state is True or sponsorship is True:
+            accepted = True
+        elif state is False and sponsorship is False:
+            accepted = False
+        else:
+            accepted = None
+        return state, accepted, group, group
+    return state, sponsorship, group, group
+
+
+def _core_profile(
+    profile: ApplicantProfile,
+    *,
+    future: bool,
+) -> CoreApplicantProfile:
+    education_level, qualification = _qualification(profile)
+    if future:
+        employment = EmploymentHistory(
+            overseas_years=(
+                profile.future_skilled_months / 12
+                if profile.future_skilled_months is not None
+                else None
+            ),
+            australian_years=0,
+        )
+        occupation_skill_level = {
+            OccupationSkillLevel.LEVEL_1: 1,
+            OccupationSkillLevel.LEVEL_2: 2,
+            OccupationSkillLevel.LEVEL_3_TO_5: 3,
+            OccupationSkillLevel.UNKNOWN: None,
+        }[profile.occupation_skill_level]
+        partner_status, partner = _future_partner(profile)
     else:
-        points = qualification_points[profile.qualification]
-        lines.append(
-            _category(
-                "6D71-6D75",
-                "Educational qualification",
-                points,
-                points,
-                f"Self-reported qualification: {profile.qualification.value}. "
-                "Recognition and evidence have not been verified.",
-            )
+        employment = EmploymentHistory(
+            overseas_years=(
+                profile.overseas_skilled_months / 12
+                if profile.overseas_skilled_months is not None
+                else None
+            ),
+            australian_years=(
+                profile.australian_skilled_months / 12
+                if profile.australian_skilled_months is not None
+                else None
+            ),
         )
+        occupation_skill_level = None
+        partner_status, partner = _current_partner(profile)
+    nomination, sponsorship, nomination_group, sponsorship_group = (
+        _nomination_values(profile)
+    )
+    return CoreApplicantProfile(
+        applicant_id="streamlit-assessment",
+        age=profile.age_at_invitation,
+        partner_status=partner_status,
+        partner=partner,
+        education_level=education_level,
+        qualification=qualification,
+        english_test=EnglishTestResult(
+            proficiency=_english_proficiency(profile.english_level)
+        ),
+        employment=employment,
+        occupation_skill_level=occupation_skill_level,
+        nomination_confirmed=nomination,
+        nomination_group=nomination_group,
+        regional_sponsorship_accepted=sponsorship,
+        regional_sponsorship_group=sponsorship_group,
+        visa_subclasses=(profile.subclass.value,),
+    )
 
-    for rule_id, name, answer, points, condition in (
-        ("6D7A1", "Specialist education", profile.specialist_education, 10,
-         "A qualifying specialist educational qualification."),
-        ("6D81", "Australian study", profile.australian_study, 5,
-         "The Australian study requirement."),
-        ("6D61", "Professional year", profile.professional_year, 5,
-         "A qualifying 12-month Australian professional year in the 48 months before invitation."),
-        ("6D91", "Credentialled community language", profile.credentialled_community_language, 5,
-         "A language qualification recognised under the applicable instrument."),
-        ("6D101", "Regional study", profile.regional_study, 5,
-         "Australian study meeting all designated regional-area, residence, and mode requirements."),
-    ):
-        unresolved = answer == Answer.UNKNOWN
-        awarded = points if answer == Answer.YES else 0
-        lines.append(
-            _category(
-                rule_id,
-                name,
-                awarded,
-                points if unresolved else awarded,
-                f"{condition} " + (
-                    "Eligibility is self-reported and has not been verified."
-                    if answer == Answer.YES else
-                    "Eligibility has not been confirmed."
-                    if unresolved else
-                    "No points claimed."
-                ),
-                unresolved,
-            )
-        )
 
-    partner_points = {
-        PartnerQualification.NO_PARTNER_OR_AUSTRALIAN_PARTNER: 10,
-        PartnerQualification.SKILLED_PARTNER: 10,
-        PartnerQualification.COMPETENT_ENGLISH_PARTNER: 5,
-        PartnerQualification.NO_QUALIFYING_PARTNER_POINTS: 0,
+def _category_name(
+    category: CategoryPoints,
+    subclass: VisaSubclass,
+    *,
+    future: bool,
+) -> str:
+    names = {
+        "AGE": "Age",
+        "ENGLISH": "English",
+        "EMPLOYMENT": "Skilled employment",
+        "EDUCATION": (
+            "Education and priority skills"
+            if future
+            else "Educational qualification"
+        ),
+        "SPECIALIST_EDUCATION": "Specialist education",
+        "AUSTRALIAN_STUDY": "Australian study",
+        "PROFESSIONAL_YEAR": "Professional year",
+        "COMMUNITY_LANGUAGE": "Credentialled community language",
+        "REGIONAL_STUDY": "Regional study",
+        "PARTNER": "Partner",
     }
-    if profile.partner_qualification == PartnerQualification.UNKNOWN:
-        lines.append(_category("6D111-6D113", "Partner", 0, 10, "Partner information is unknown.", True))
-    else:
-        points = partner_points[profile.partner_qualification]
-        lines.append(
-            _category(
-                "6D111-6D113",
-                "Partner",
-                points,
-                points,
-                f"Self-reported partner category: {profile.partner_qualification.value}. "
-                "Required partner conditions and evidence have not been verified.",
-            )
-        )
+    if category.category in names:
+        return names[category.category]
+    if future:
+        return "Subclass nomination or sponsorship"
+    return {
+        VisaSubclass.SUBCLASS_189: "Nomination or sponsorship",
+        VisaSubclass.SUBCLASS_190: "Subclass 190 nomination",
+        VisaSubclass.SUBCLASS_491: "Subclass 491 nomination or sponsorship",
+    }[subclass]
 
-    nomination_unresolved = False
-    nomination_points = 0
-    nomination_max = 0
-    if profile.subclass == VisaSubclass.SUBCLASS_190:
-        nomination_unresolved = profile.state_nomination == Answer.UNKNOWN
-        nomination_points = 5 if profile.state_nomination == Answer.YES else 0
-        nomination_max = 5 if nomination_unresolved else nomination_points
-        nomination_text = "State or Territory nomination is self-reported."
-        if profile.state_nomination == Answer.NO:
-            nomination_text = "No State or Territory nomination points claimed."
-        elif nomination_unresolved:
-            nomination_text = "State or Territory nomination status is unknown."
-        lines.append(
-            _category(
-                "6D121",
-                "Subclass 190 nomination",
-                nomination_points,
-                nomination_max,
-                nomination_text + " The nomination must not have been withdrawn.",
-                nomination_unresolved,
-            )
-        )
-    elif profile.subclass == VisaSubclass.SUBCLASS_491:
-        nomination_confirmed = profile.state_nomination == Answer.YES
-        sponsorship_confirmed = profile.accepted_family_sponsorship == Answer.YES
-        nomination_unresolved = (
-            not nomination_confirmed
-            and not sponsorship_confirmed
+
+def _adapt_assessment(profile: ApplicantProfile, *, future: bool) -> PointsAssessment:
+    application_date = REFORM_APPLICATION_DATE if future else _CURRENT_APPLICATION_DATE
+    assessment = calculate_points_assessment(
+        _core_profile(profile, future=future),
+        profile.subclass.value,
+        application_date,
+        application_date,
+    )
+    lines = []
+    for category in assessment.categories:
+        unresolved = category.status == "UNKNOWN"
+        name = _category_name(category, profile.subclass, future=future)
+        provisional = (
+            future
             and (
-                profile.state_nomination == Answer.UNKNOWN
-                or profile.accepted_family_sponsorship == Answer.UNKNOWN
+                (
+                    category.category == "EDUCATION"
+                    and profile.priority_skills is Answer.YES
+                )
+                or (
+                    category.category == "NOMINATION"
+                    and profile.future_state_group is not FutureStateGroup.UNKNOWN
+                )
             )
         )
-        nomination_points = 15 if nomination_confirmed or sponsorship_confirmed else 0
-        nomination_max = 15 if nomination_unresolved else nomination_points
         lines.append(
-            _category(
-                "6D131",
-                "Subclass 491 nomination or sponsorship",
-                nomination_points,
-                nomination_max,
-                "15 points apply if qualifying State or Territory nomination is not withdrawn, "
-                "or the Minister has accepted the family sponsorship. "
-                + (
-                    "At least one qualifying basis is self-reported."
-                    if nomination_points else
-                    "No qualifying basis is claimed."
-                    if not nomination_unresolved else
-                    "Nomination or sponsorship status is unknown."
+            PointsLine(
+                rule_id="/".join(category.rule_ids) if category.rule_ids else "None",
+                category=name,
+                points=category.points or 0,
+                maximum_points=category.maximum_points,
+                explanation=category.explanation,
+                unresolved=unresolved,
+                provisional=provisional,
+            )
+        )
+    if future:
+        lines.extend(
+            (
+                PointsLine(
+                    rule_id="Removed",
+                    category="Professional year",
+                    points=0,
+                    maximum_points=0,
+                    explanation="The 2027 points test does not award Professional Year points.",
                 ),
-                nomination_unresolved,
+                PointsLine(
+                    rule_id="Removed",
+                    category="Specialist education",
+                    points=0,
+                    maximum_points=0,
+                    explanation="The 2027 points test does not award specialist education points.",
+                ),
             )
         )
-    else:
-        lines.append(
-            _category(
-                "6D121/6D131",
-                "Nomination or sponsorship",
-                0,
-                0,
-                "No nomination or sponsorship points are available for subclass 189.",
-            )
-        )
-
+    breakdown = tuple(lines)
     return PointsAssessment(
         subclass=profile.subclass,
-        total_points=sum(line.points for line in lines),
-        maximum_possible_points=sum(line.maximum_points for line in lines),
-        breakdown=tuple(lines),
-        unresolved_categories=tuple(line.category for line in lines if line.unresolved),
-        rules_version=RULES_VERSION,
+        total_points=assessment.known_points,
+        maximum_possible_points=assessment.maximum_possible_points,
+        breakdown=breakdown,
+        unresolved_categories=tuple(
+            line.category for line in breakdown if line.unresolved
+        ),
+        rules_version=assessment.rules_version,
     )
+
+
+def calculate_points(profile: ApplicantProfile) -> PointsAssessment:
+    """Calculate current points through the centralized rules engine."""
+    _validate_months(profile, future=False)
+    return _adapt_assessment(profile, future=False)
 
 
 def calculate_future_points(profile: ApplicantProfile) -> PointsAssessment:
-    """Calculate a 2027 Schedule 6D scenario using enacted future points values."""
-    if profile.age_at_invitation is not None and not 0 <= profile.age_at_invitation <= 120:
-        raise ValueError("Age at invitation must be between 0 and 120.")
-    months = profile.future_skilled_months
-    if months is not None and not 0 <= months <= 120:
-        raise ValueError("Future-system skilled employment months must be between 0 and 120.")
-
-    lines: list[PointsLine] = []
-    age = profile.age_at_invitation
-    if age is None:
-        lines.append(_category("6D11-6D17", "Age", 0, 40, "Age at invitation is unknown.", True))
-    else:
-        age_points = (
-            35 if 18 <= age <= 20 else
-            40 if 21 <= age <= 29 else
-            32 if 30 <= age <= 33 else
-            24 if 34 <= age <= 36 else
-            16 if 37 <= age <= 39 else
-            8 if 40 <= age <= 41 else
-            4 if 42 <= age <= 43 else 0
-        )
-        lines.append(
-            _category(
-                "6D11-6D17",
-                "Age",
-                age_points,
-                age_points,
-                f"Age {age} at the intended invitation date.",
-            )
-        )
-
-    english_points = {
-        EnglishLevel.BELOW_COMPETENT: 0,
-        EnglishLevel.COMPETENT: 0,
-        EnglishLevel.PROFICIENT: 20,
-        EnglishLevel.SUPERIOR: 40,
-    }
-    if profile.english_level == EnglishLevel.UNKNOWN:
-        lines.append(_category("6D21-6D22", "English", 0, 40, "English level is unknown.", True))
-    else:
-        points = english_points[profile.english_level]
-        lines.append(
-            _category(
-                "6D21-6D22",
-                "English",
-                points,
-                points,
-                f"Self-reported level: {profile.english_level.value}. Test scores, test type, "
-                "validity, and the separate English requirement have not been verified.",
-            )
-        )
-
-    work_maximum = 0
-    work_points = 0
-    work_unresolved = False
-    if months is None:
-        if profile.occupation_skill_level == OccupationSkillLevel.LEVEL_1:
-            work_maximum = 20
-        elif profile.occupation_skill_level == OccupationSkillLevel.LEVEL_2:
-            work_maximum = 10
-        elif profile.occupation_skill_level == OccupationSkillLevel.UNKNOWN:
-            work_maximum = 20
-        work_unresolved = work_maximum > 0
-        work_explanation = "Total qualifying skilled employment months are unknown."
-    elif months < 24:
-        work_explanation = "At least 24 qualifying months in the prior 10 years are required."
-    elif profile.occupation_skill_level == OccupationSkillLevel.LEVEL_1:
-        work_points = work_maximum = 20
-        work_explanation = "At least 24 months at ANZSCO Skill Level 1."
-    elif profile.occupation_skill_level == OccupationSkillLevel.LEVEL_2:
-        work_points = work_maximum = 10
-        work_explanation = "At least 24 months at ANZSCO Skill Level 2."
-    elif profile.occupation_skill_level == OccupationSkillLevel.LEVEL_3_TO_5:
-        work_explanation = "The 2027 points test awards no work points for Skill Levels 3–5."
-    else:
-        work_maximum = 20
-        work_unresolved = True
-        work_explanation = "Occupation skill level is unknown."
-    lines.append(
-        _category(
-            "6D31-6D32",
-            "Skilled employment",
-            work_points,
-            work_maximum,
-            work_explanation
-            + " The 2027 rule combines qualifying Australian and overseas work in the "
-            "nominated or closely related occupation.",
-            work_unresolved,
-        )
-    )
-
-    qualification_points = {
-        Qualification.NONE: 0,
-        Qualification.TRADE_OR_DIPLOMA: 10,
-        Qualification.BACHELOR: 20,
-        Qualification.DOCTORATE: 50,
-        Qualification.ASSESSING_AUTHORITY: 10,
-    }
-    if profile.priority_skills == Answer.YES:
-        education_points = education_maximum = 50
-        education_unresolved = False
-        education_explanation = (
-            "50 points are included as a provisional scenario claim for meeting the priority "
-            "skills requirement; its occupation and detailed conditions are not yet published."
-        )
-        education_provisional = True
-    elif profile.priority_skills == Answer.UNKNOWN:
-        education_points = (
-            qualification_points[profile.qualification]
-            if profile.qualification != Qualification.UNKNOWN else 0
-        )
-        education_maximum = 50
-        education_unresolved = True
-        education_explanation = (
-            "Priority-skills status is unknown. The shown points are the qualification "
-            "fallback; up to 50 points are possible if the priority requirement is met. "
-            "Its detailed requirements will be set by a future Ministerial instrument."
-        )
-        education_provisional = False
-    elif profile.qualification == Qualification.UNKNOWN:
-        education_points = 0
-        education_maximum = 50
-        education_unresolved = True
-        education_explanation = "Education category is unknown; the highest listed award is 50."
-        education_provisional = False
-    else:
-        education_points = qualification_points[profile.qualification]
-        education_maximum = education_points
-        education_unresolved = False
-        education_explanation = (
-            f"Self-reported qualification: {profile.qualification.value}. "
-            "Recognition and evidence have not been verified."
-        )
-        education_provisional = False
-    lines.append(
-        _category(
-            "6D41-6D46",
-            "Education and priority skills",
-            education_points,
-            education_maximum,
-            education_explanation
-            + " Only one qualification in this part can be counted; priority skills and "
-            "education points do not stack.",
-            education_unresolved,
-            education_provisional,
-        )
-    )
-
-    for rule_id, name, answer, points, applies in (
-        ("6D51", "Australian study", profile.australian_study, 5, True),
-        ("6D61", "Credentialled community language", profile.credentialled_community_language, 5, True),
-        ("6D71", "Regional study", profile.regional_study, 5,
-         profile.subclass in (VisaSubclass.SUBCLASS_190, VisaSubclass.SUBCLASS_491)),
-    ):
-        unresolved = applies and answer == Answer.UNKNOWN
-        awarded = points if applies and answer == Answer.YES else 0
-        lines.append(
-            _category(
-                rule_id,
-                name,
-                awarded,
-                points if unresolved else awarded,
-                (
-                    "This qualification is not available under the 2027 test for subclass 189."
-                    if not applies else
-                    "Eligibility is self-reported and has not been verified."
-                    if answer == Answer.YES else
-                    "Eligibility is unknown."
-                    if unresolved else
-                    "No points claimed."
-                ),
-                unresolved,
-            )
-        )
-
-    lines.append(
-        _category(
-            "Removed",
-            "Professional year",
-            0,
-            0,
-            "The 2027 points test does not award Professional Year points.",
-        )
-    )
-    lines.append(
-        _category(
-            "Removed",
-            "Specialist education",
-            0,
-            0,
-            "The 2027 points test does not award specialist education points.",
-        )
-    )
-
-    if profile.future_partner_status == FuturePartnerStatus.NO_PARTNER_OR_AUSTRALIAN_PARTNER:
-        partner_points = partner_maximum = 20
-        partner_unresolved = False
-        partner_explanation = "20 points for no partner, or a partner who is an Australian citizen or permanent resident."
-    elif profile.future_partner_status == FuturePartnerStatus.NOT_ELIGIBLE:
-        partner_points = partner_maximum = 0
-        partner_unresolved = False
-        partner_explanation = "No 2027 partner points claimed."
-    elif profile.future_partner_status == FuturePartnerStatus.UNKNOWN:
-        partner_points = 0
-        partner_maximum = 20
-        partner_unresolved = True
-        partner_explanation = "Partner eligibility is unknown."
-    else:
-        base_points = {
-            FuturePartnerEducation.NONE: 0,
-            FuturePartnerEducation.BACHELOR: 5,
-            FuturePartnerEducation.DOCTORATE: 10,
-        }
-        language_bonus = {
-            EnglishLevel.BELOW_COMPETENT: 0,
-            EnglishLevel.COMPETENT: 0,
-            EnglishLevel.PROFICIENT: 5,
-            EnglishLevel.SUPERIOR: 10,
-        }
-        partner_unresolved = (
-            profile.future_partner_education == FuturePartnerEducation.UNKNOWN
-            or profile.future_partner_english == EnglishLevel.UNKNOWN
-        )
-        if profile.future_partner_education == FuturePartnerEducation.UNKNOWN:
-            partner_points = (
-                language_bonus.get(profile.future_partner_english, 0)
-                if profile.future_partner_english != EnglishLevel.UNKNOWN
-                else 0
-            )
-            partner_maximum = (
-                20 if profile.future_partner_english == EnglishLevel.UNKNOWN
-                else 10 + language_bonus[profile.future_partner_english]
-            )
-        else:
-            partner_points = base_points[profile.future_partner_education]
-            if profile.future_partner_english != EnglishLevel.UNKNOWN:
-                partner_points += language_bonus[profile.future_partner_english]
-            partner_maximum = (
-                partner_points + 10
-                if profile.future_partner_english == EnglishLevel.UNKNOWN
-                else partner_points
-            )
-        partner_explanation = (
-            "Self-reported partner education and English points. The partner must meet the "
-            "2027 same-subclass, under-45, and non-Australian-citizen/permanent-resident rules; "
-            "evidence has not been verified."
-        )
-    lines.append(
-        _category(
-            "6D81-6D89",
-            "Partner",
-            partner_points,
-            partner_maximum,
-            partner_explanation,
-            partner_unresolved,
-        )
-    )
-
-    nomination_basis = profile.state_nomination
-    if profile.subclass == VisaSubclass.SUBCLASS_491:
-        if profile.accepted_family_sponsorship == Answer.YES:
-            nomination_basis = Answer.YES
-        elif nomination_basis != Answer.YES and profile.accepted_family_sponsorship == Answer.UNKNOWN:
-            nomination_basis = Answer.UNKNOWN
-
-    nomination_rule = (
-        "6D91-6D95" if profile.subclass == VisaSubclass.SUBCLASS_190 else "6D101-6D105"
-    )
-    if profile.subclass == VisaSubclass.SUBCLASS_189:
-        lines.append(
-            _category(
-                "6D91-6D105",
-                "Subclass nomination or sponsorship",
-                0,
-                0,
-                "No State or Territory nomination points are available for subclass 189.",
-            )
-        )
-    elif nomination_basis == Answer.NO:
-        lines.append(
-            _category(
-                nomination_rule,
-                "Subclass nomination or sponsorship",
-                0,
-                0,
-                "No qualifying nomination or sponsorship points claimed.",
-            )
-        )
-    elif nomination_basis == Answer.UNKNOWN:
-        lines.append(
-            _category(
-                nomination_rule,
-                "Subclass nomination or sponsorship",
-                0,
-                25,
-                "Nomination or sponsorship status is unknown.",
-                True,
-            )
-        )
-    else:
-        group_points = {
-            FutureStateGroup.GROUP_1: 5,
-            FutureStateGroup.GROUP_2: 10,
-            FutureStateGroup.GROUP_3: 15,
-            FutureStateGroup.GROUP_4: 20,
-            FutureStateGroup.GROUP_5: 25,
-        }
-        if profile.future_state_group == FutureStateGroup.UNKNOWN:
-            lines.append(
-                _category(
-                    nomination_rule,
-                    "Subclass nomination or sponsorship",
-                    5,
-                    25,
-                    "A qualifying basis is self-reported. State and Territory group assignments "
-                    "have not yet been published; the possible points are 5–25.",
-                    True,
-                )
-            )
-        else:
-            points = group_points[profile.future_state_group]
-            lines.append(
-                _category(
-                    nomination_rule,
-                    "Subclass nomination or sponsorship",
-                    points,
-                    points,
-                    f"Scenario assumes {profile.future_state_group.value}. Official State and "
-                    "Territory group assignments have not yet been published.",
-                    provisional=True,
-                )
-            )
-
-    return PointsAssessment(
-        subclass=profile.subclass,
-        total_points=sum(line.points for line in lines),
-        maximum_possible_points=sum(line.maximum_points for line in lines),
-        breakdown=tuple(lines),
-        unresolved_categories=tuple(line.category for line in lines if line.unresolved),
-        rules_version=FUTURE_RULES_VERSION,
-    )
+    """Calculate 2027 points through the centralized rules engine."""
+    _validate_months(profile, future=True)
+    return _adapt_assessment(profile, future=True)
 
 
 def compare_points(
     current: PointsAssessment,
     future: PointsAssessment,
 ) -> tuple[PointsComparisonRow, ...]:
-    """Compare each comparable Schedule 6D category, preserving score ranges."""
+    """Compare comparable categories while preserving uncertainty ranges."""
     groups = (
         ("Age", ("Age",), ("Age",)),
         ("English", ("English",), ("English",)),
@@ -813,11 +573,14 @@ def compare_points(
             ("Subclass nomination or sponsorship",),
         ),
     )
-
     rows: list[PointsComparisonRow] = []
     for name, current_categories, future_categories in groups:
-        current_lines = [line for line in current.breakdown if line.category in current_categories]
-        future_lines = [line for line in future.breakdown if line.category in future_categories]
+        current_lines = [
+            line for line in current.breakdown if line.category in current_categories
+        ]
+        future_lines = [
+            line for line in future.breakdown if line.category in future_categories
+        ]
         current_minimum = sum(line.points for line in current_lines)
         current_maximum = sum(line.maximum_points for line in current_lines)
         future_minimum = sum(line.points for line in future_lines)
@@ -837,7 +600,7 @@ def compare_points(
 
 
 def invitation_outlook(assessment: PointsAssessment) -> str:
-    """Describe the points threshold without implying an invitation probability."""
+    """Describe the current minimum without implying invitation probability."""
     if assessment.unresolved_categories:
         if assessment.total_points >= MINIMUM_POINTS_THRESHOLD:
             threshold_result = "The known self-reported points already meet"
@@ -847,25 +610,20 @@ def invitation_outlook(assessment: PointsAssessment) -> str:
             threshold_result = "Even the current upper estimate is below"
         return (
             f"{threshold_result} the {MINIMUM_POINTS_THRESHOLD}-point minimum score. "
-            "This is not an invitation prediction, and no invitation probability is "
-            "or historical-round comparison is available in this version. "
-            "Complete the unknown answers and verify supporting evidence "
-            "before relying on the estimate."
+            "This is not an invitation prediction, and no invitation probability or "
+            "historical-round comparison is available. Complete the unknown answers and "
+            "verify supporting evidence before relying on the estimate."
         )
     if assessment.total_points >= MINIMUM_POINTS_THRESHOLD:
         return (
             f"The self-reported score is at or above the {MINIMUM_POINTS_THRESHOLD}-point "
-            "minimum score to be eligible for an invitation under the points test. "
-            "Meeting that minimum does not guarantee an "
-            "invitation. Historical invitation data is not integrated and there is no "
-            "validated applicant-pool model, so this app cannot calculate an invitation "
-            "probability or promise permanent residency."
+            "minimum score under the current points test. Meeting that minimum does not "
+            "guarantee an invitation. This app cannot calculate an invitation probability; "
+            "no invitation probability or validated applicant-pool model is available."
         )
     return (
         f"The self-reported score is below the {MINIMUM_POINTS_THRESHOLD}-point minimum "
-        "score to be eligible for an invitation under the points test. The current inputs "
-        "do not meet that minimum. This is not "
-        "a complete visa-eligibility assessment; no invitation probability or "
-        "historical-round comparison is available in this version. Verify all details "
-        "and current requirements."
+        "score. This app cannot calculate an invitation probability; no invitation "
+        "probability is available. This is not a complete visa-eligibility assessment; "
+        "verify all details and current requirements."
     )

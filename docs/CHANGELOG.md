@@ -19,6 +19,10 @@ The project follows Semantic Versioning where practical:
 Changes currently being planned or developed.
 
 ### Added
+- Added an immutable rule/data archive under `archive/data/` for source retrieval
+  notes, extracted rule snapshots, and SHA-256-addressed raw source files.
+- Added `tools/archive_source.py` and the documented central rules update
+  workflow in `docs/RULES_UPDATE_WORKFLOW.md`.
 - Added the initial Python package configuration and runnable Streamlit entry point.
 - Added the first application package status test.
 - Added the applicant profile domain model and Streamlit profile form.
@@ -53,6 +57,8 @@ Changes currently being planned or developed.
 - Tests for points boundaries, employment caps, nomination points, and incomplete inputs.
 
 ### Changed
+- Routed Streamlit point calculations through the centralized, date-effective
+  rules engine so UI presentation no longer owns Schedule 6D point values.
 - Replaced age/English-only result displays with subclass-specific category breakdowns and an explicitly labelled known subtotal for incomplete profiles.
 - Updated user-facing guidance to distinguish points estimates from visa eligibility and invitation predictions.
 - Assessment form gathers current and 2027 inputs together so both systems use the same profile.
@@ -73,6 +79,8 @@ Changes currently being planned or developed.
 - Initial documentation blueprint established.
 
 ### Tests
+- Central rules adapter, incomplete-range handling, and archive provenance suite:
+  186 tests pass.
 - Full pytest suite passes: 91 tests.
 - Streamlit AppTest renders the expanded form without exceptions.
 - Initial pytest suite passes: 1 test.

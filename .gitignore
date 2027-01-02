@@ -1,25 +1,18 @@
-<<<<<<< HEAD
-=======
-# Python
->>>>>>> 3a282b0 (xz)
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
-<<<<<<< HEAD
-.env
-*.egg-info/
-.streamlit/secrets.toml
-=======
 venv/
 
 # Environment and secrets
 .env
 .env.*
 *.local
+.streamlit/secrets.toml
 
-# Editor and OS files
+# Generated packaging metadata
+*.egg-info/
+
+# Editor and operating-system files
 .vscode/
 .DS_Store
-
->>>>>>> 3a282b0 (xz)

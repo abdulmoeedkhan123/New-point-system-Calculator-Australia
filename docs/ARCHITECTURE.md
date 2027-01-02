@@ -312,6 +312,12 @@ Responsibilities:
 
 The calculator must not contain duplicated points values that conflict with the rules repository.
 
+The implemented Streamlit adapter in `src/immigration_sim/points.py` only maps
+form inputs and display categories. It delegates all awards to
+`calculate_points_assessment`, which obtains date-effective point values and
+rule identifiers from the central catalog. Add future points rules to the
+catalog rather than to the UI.
+
 ### 5.6 Visa Pathway Module
 
 Logical responsibility:

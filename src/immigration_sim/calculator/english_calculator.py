@@ -140,12 +140,50 @@ def calculate_english_points(
     repository = RuleRepository(verified_english_rules())
     rules = repository.get_rules_for(application_date, rules_version, verified_only=True)
     result = profile.english_test
+    points_by_proficiency = {
+        EnglishProficiency.COMPETENT: 0,
+        EnglishProficiency.BELOW_COMPETENT: 0,
+        **{
+            EnglishProficiency(rule.condition_definition["proficiency"]): (
+                rule.points_value or 0
+            )
+            for rule in rules
+        },
+    }
     components = (
         result.listening_score,
         result.reading_score,
         result.writing_score,
         result.speaking_score,
     )
+    if (
+        result.proficiency is not EnglishProficiency.UNKNOWN
+        and all(score is None for score in components)
+        and result.test_type is EnglishTestType.UNKNOWN
+    ):
+        points = points_by_proficiency[result.proficiency]
+        applicable_rule = next(
+            (
+                rule
+                for rule in rules
+                if rule.condition_definition["proficiency"]
+                == result.proficiency.value
+            ),
+            None,
+        )
+        return EnglishPointsResult(
+            category="ENGLISH",
+            status="AWARDED" if points else "NOT_AWARDED",
+            points=points,
+            explanation=(
+                f"Self-reported {result.proficiency.value.replace('_', ' ')} "
+                "English level; test evidence was not supplied for verification."
+            ),
+            rules_version=rules_version,
+            source_url=applicable_rule.source_url if applicable_rule else ENGLISH_TEST_INFO_URL,
+            rule_id=applicable_rule.rule_id if applicable_rule else None,
+            proficiency=result.proficiency,
+        )
     if (
         result.test_type is EnglishTestType.UNKNOWN
         or result.test_date is None
@@ -288,17 +326,6 @@ def calculate_english_points(
             achieved_thresholds = thresholds
             break
 
-    points_by_proficiency = (
-        {
-            EnglishProficiency.SUPERIOR: 20,
-            EnglishProficiency.PROFICIENT: 10,
-        }
-        if rules_version == CURRENT_RULES_VERSION
-        else {
-            EnglishProficiency.SUPERIOR: 40,
-            EnglishProficiency.PROFICIENT: 20,
-        }
-    )
     points = points_by_proficiency.get(achieved, 0)
     applicable_rule = next(
         (

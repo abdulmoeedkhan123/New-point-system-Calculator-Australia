@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "fetch_id": "HOME-AFFAIRS-POINTS-TEST-2027-01-02",
+  "fetched_at": "2027-01-02T03:38:31Z",
+  "source": {
+    "authority": "Department of Home Affairs",
+    "title": "New skilled visa points test: What you need to know",
+    "publication_date": "2026-12-15",
+    "url": "https://www.homeaffairs.gov.au/News-subsite/Pages/2026-Dec/new-skilled-visa-points-test-what-you-need-to-know.aspx",
+    "retrieval_method": "Official-site indexed result; direct archive fetch was unavailable"
+  },
+  "facts": [
+    "The new skilled visa points test begins on 1 July 2027.",
+    "The new test places greater weight on higher qualifications, stronger English language skills and priority skills.",
+    "The announcement states that skilled tradespeople in priority housing construction occupations receive points equal to PhD holders.",
+    "An applicant invited under the current test must apply within 60 days of the invitation and by 30 June 2027 for the current test transition treatment.",
+    "Applications lodged from 1 July 2027 are assessed under the new test."
+  ],
+  "limitations": [
+    "This is a factual retrieval note, not an immutable copy of the full announcement.",
+    "The announcement does not replace the legal instrument or any future Ministerial instrument."
+  ]
+}

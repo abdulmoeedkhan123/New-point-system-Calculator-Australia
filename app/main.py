@@ -71,14 +71,26 @@ def _show_assessment(assessment: PointsAssessment, title: str) -> None:
     st.caption(f"Subclass {assessment.subclass.value} · rules: {assessment.rules_version}")
     first, second = st.columns(2)
     first.metric(
-        "Points estimate",
-        _points_range(assessment.total_points, assessment.maximum_possible_points),
+        (
+            "Known subtotal (not a total)"
+            if assessment.unresolved_categories
+            else "Points estimate"
+        ),
+        (
+            str(assessment.total_points)
+            if assessment.unresolved_categories
+            else _points_range(
+                assessment.total_points,
+                assessment.maximum_possible_points,
+            )
+        ),
     )
     second.metric("Assessment date", date.today().isoformat())
     if assessment.unresolved_categories:
         st.warning(
             "This score is incomplete. Unknown answers are not treated as No; "
-            "the displayed range is an estimate, not an entitlement."
+            "the displayed subtotal is not an entitlement, and maximum possible "
+            f"points are {assessment.maximum_possible_points}."
         )
     if any(line.provisional for line in assessment.breakdown):
         st.warning(
@@ -213,6 +225,8 @@ def main() -> None:
         "Calculate with the current system, explore the enacted 2027 test, or "
         "compare systems and visa pathways using the same applicant information."
     )
+    if "applicant_profiles" not in st.session_state:
+        st.session_state["applicant_profiles"] = {}
     st.info(
         "This tool provides a self-reported points estimate only. It does not "
         "verify documents, assess complete visa eligibility, or predict an invitation."
@@ -327,8 +341,9 @@ def main() -> None:
             priority_skills = _answer_selectbox(
                 "2027 system: do you expect to meet the priority-skills requirement?",
                 "priority_skills",
-                "A Yes is a provisional 50-point scenario. The detailed occupation and "
-                "eligibility instrument has not been published.",
+                "A Yes is a provisional scenario using the centrally configured "
+                "priority-skills award. The detailed occupation and eligibility "
+                "instrument has not been published.",
             )
             future_partner_status = _enum_selectbox(
                 "2027 system: partner eligibility",
@@ -407,6 +422,7 @@ def main() -> None:
         future_partner_english=future_partner_english,
         future_state_group=future_state_group,
     )
+    st.session_state["applicant_profiles"]["applicant-1"] = profile
 
     st.divider()
     if mode == RulesetMode.CURRENT:

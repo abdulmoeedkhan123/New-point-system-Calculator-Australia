@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "rules_version": "MGR1994-PTREFORM-2026",
+  "instrument_id": "F2026L01742",
+  "official_source": "https://www.legislation.gov.au/F2026L01742/asmade",
+  "effective_from": "2027-07-01",
+  "archived_fetch": "fetches/2027-01-02-f2026l01742.json",
+  "activation_status": "scheduled",
+  "categories": {
+    "age": {
+      "18-20": 35,
+      "21-29": 40,
+      "30-33": 32,
+      "34-36": 24,
+      "37-39": 16,
+      "40-41": 8,
+      "42-43": 4
+    },
+    "english": {
+      "proficient": 20,
+      "superior": 40
+    },
+    "employment": {
+      "skill_level_1_minimum_months": 24,
+      "skill_level_1": 20,
+      "skill_level_2_minimum_months": 24,
+      "skill_level_2": 10
+    },
+    "education": {
+      "priority_skills": 50,
+      "doctorate": 50,
+      "bachelor_or_honours_masters": 20,
+      "australian_diploma": 10,
+      "australian_trade": 10,
+      "assessing_authority_suitable": 10
+    },
+    "study_and_language": {
+      "australian_study": 5,
+      "credentialled_community_language": 5,
+      "regional_study_subclasses_190_491": 5
+    },
+    "partner": {
+      "no_partner_or_eligible_exemption": 20,
+      "doctorate": 10,
+      "bachelor_or_honours_masters": 5,
+      "superior_english": 10,
+      "proficient_english": 5
+    },
+    "nomination_groups": {
+      "group_1": 5,
+      "group_2": 10,
+      "group_3": 15,
+      "group_4": 20,
+      "group_5": 25
+    }
+  },
+  "unpublished_delegated_inputs": [
+    "priority-skills requirements by occupation",
+    "State and Territory group assignments"
+  ]
+}

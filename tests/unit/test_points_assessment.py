@@ -4,6 +4,8 @@ from dataclasses import replace
 from immigration_sim import (
     ApplicantProfile,
     EducationLevel,
+    EmploymentHistory,
+    EnglishProficiency,
     EnglishTestResult,
     EnglishTestType,
     EmploymentHistory,
@@ -142,7 +144,7 @@ def test_regional_study_points_require_the_australian_study_requirement() -> Non
     assert category(assessment, "REGIONAL_STUDY").points == 0
 
 
-def test_subclass_189_breakdown_has_no_nomination_or_regional_points() -> None:
+def test_current_subclass_189_has_regional_but_no_nomination_points() -> None:
     assessment = calculate_points_assessment(
         complete_profile(),
         "189",
@@ -152,8 +154,8 @@ def test_subclass_189_breakdown_has_no_nomination_or_regional_points() -> None:
 
     assert category(assessment, "NOMINATION").points == 0
     assert category(assessment, "NOMINATION").status == "NOT_APPLICABLE"
-    assert category(assessment, "REGIONAL_STUDY").points == 0
-    assert category(assessment, "REGIONAL_STUDY").status == "NOT_APPLICABLE"
+    assert category(assessment, "REGIONAL_STUDY").points == 5
+    assert category(assessment, "REGIONAL_STUDY").status == "AWARDED"
 
 
 def test_subclass_491_nomination_is_distinct_from_subclass_190_nomination() -> None:
@@ -198,3 +200,53 @@ def test_all_supported_subclasses_return_complete_current_rule_breakdowns() -> N
         assert assessment.total_points is not None
         assert assessment.known_points == assessment.total_points
         assert all(item.points is not None for item in assessment.categories)
+
+
+def test_unknown_current_employment_preserves_known_period_points() -> None:
+    profile = complete_profile()
+    profile = replace(
+        profile,
+        employment=EmploymentHistory(overseas_years=8, australian_years=None),
+    )
+
+    assessment = calculate_points_assessment(
+        profile,
+        "189",
+        date(2026, 12, 27),
+        date(2026, 12, 27),
+    )
+    employment = category(assessment, "EMPLOYMENT")
+
+    assert employment.status == "UNKNOWN"
+    assert employment.points == 15
+    assert employment.maximum_points == 20
+
+
+def test_reformed_partner_unknown_education_preserves_english_subtotal() -> None:
+    profile = complete_profile()
+    profile = replace(
+        profile,
+        partner_status=PartnerStatus.PARTNER_POINTS_ELIGIBLE,
+        partner=PartnerProfile(
+            status=PartnerStatus.PARTNER_POINTS_ELIGIBLE,
+            same_subclass_applicant=True,
+            australian_citizen_or_pr=False,
+            age=44,
+            qualification=EducationLevel.UNKNOWN,
+            qualification_australian=None,
+            recognised_standard=None,
+            english_proficiency=EnglishProficiency.SUPERIOR,
+        ),
+    )
+
+    assessment = calculate_points_assessment(
+        profile,
+        "189",
+        date(2027, 7, 1),
+        date(2027, 7, 1),
+    )
+    partner = category(assessment, "PARTNER")
+
+    assert partner.status == "UNKNOWN"
+    assert partner.points == 10
+    assert partner.maximum_points == 20

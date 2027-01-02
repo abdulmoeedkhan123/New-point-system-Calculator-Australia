@@ -79,7 +79,7 @@ def test_partial_profile_can_be_saved_with_unknown_information() -> None:
     assert "english_test.test_type" in profile.missing_fields
 
 
-@pytest.mark.parametrize("age", [17, 121])
+@pytest.mark.parametrize("age", [-1, 121])
 def test_invalid_age_is_rejected(age: int) -> None:
     profile = ApplicantProfile(applicant_id="example-3", age=age)
 

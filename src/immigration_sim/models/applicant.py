@@ -46,6 +46,7 @@ class EnglishProficiency(str, Enum):
     """English proficiency levels inferred from English test evidence."""
 
     UNKNOWN = "unknown"
+    BELOW_COMPETENT = "below_competent"
     COMPETENT = "competent"
     PROFICIENT = "proficient"
     SUPERIOR = "superior"
@@ -221,7 +222,7 @@ class ApplicantProfile:
 
         if not self.applicant_id.strip():
             errors.append("applicant_id")
-        if self.age is not None and not 18 <= self.age <= 120:
+        if self.age is not None and not 0 <= self.age <= 120:
             errors.append("age")
         if self.occupation_code is not None:
             occupation_code = self.occupation_code.strip()

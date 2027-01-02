@@ -26,6 +26,12 @@ The application will allow users to:
 - Understand the impact of changes in migration rules and applicant circumstances.
 - Visualise immigration data through interactive dashboards.
 
+Point values and effective dates are maintained in the centralized, versioned
+rule catalog under `src/immigration_sim/rules/`. The Streamlit layer translates
+form answers and displays results; it does not define migration point values.
+Official retrieval notes and archived rule snapshots are stored under
+`archive/data/`. Follow `docs/RULES_UPDATE_WORKFLOW.md` for future rule updates.
+
 The primary objective is to build a reliable, transparent and reproducible platform that can evolve as Australian immigration policies and data change.
 
 ## 2. Project Vision

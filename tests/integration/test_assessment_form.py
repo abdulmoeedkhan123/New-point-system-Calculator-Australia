@@ -42,8 +42,8 @@ def test_unanswered_form_preserves_unknowns_and_shows_incomplete_estimate():
     app.button[0].click().run(timeout=10)
 
     assert not app.exception
-    assert app.metric[0].label == "Points estimate"
-    assert app.metric[0].value.startswith("0–")
+    assert app.metric[0].label == "Known subtotal (not a total)"
+    assert app.metric[0].value == "0"
     assert "Unknown answers are not treated as No" in app.warning[0].value
 
 

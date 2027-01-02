@@ -13,6 +13,7 @@ from .age_rules import REFORM_SOURCE_URL
 from .models import RuleCategory, RuleRecord, VerificationStatus
 
 REVIEWED = date(2026, 12, 27)
+CURRENT_MINIMUM_POINTS_THRESHOLD = 65
 
 
 def _rule(
